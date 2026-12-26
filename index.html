@@ -537,6 +537,22 @@
           <p class="text-[11px] text-slate-400 mt-1">Lấy miễn phí tại Google AI Studio (aistudio.google.com/apikey).</p>
         </div>
         <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Model Gemini</label>
+            <button type="button" id="btn-detect-models" onclick="handleDetectModels()" class="px-2.5 py-1 rounded-lg bg-violet-100 dark:bg-violet-950/60 hover:bg-violet-200 dark:hover:bg-violet-900/70 text-violet-700 dark:text-violet-300 text-[11px] font-bold transition flex items-center gap-1">
+              <span>🔍</span> Tự dò model khả dụng
+            </button>
+          </div>
+          <select id="settings-model-select" onchange="onModelSelectChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="gemini-flash-latest">gemini-flash-latest (Mặc định - Tự trỏ bản Flash mới)</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="__custom__">✏️ Tự nhập tên model khác...</option>
+          </select>
+          <input type="text" id="settings-model-custom" placeholder="VD: gemini-3-flash-preview" class="hidden mt-2 w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <p id="settings-model-status" class="text-[11px] text-slate-400 mt-1">Nếu gặp lỗi 404, app sẽ tự động dò và chuyển sang model Flash khả dụng.</p>
+        </div>
+        <div>
           <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Hoặc AI Proxy URL (khuyên dùng cho web công khai)</label>
           <input type="url" id="settings-proxy-url" placeholder="https://your-worker.workers.dev/gemini" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
           <p class="text-[11px] text-slate-400 mt-1">Nếu nhập Proxy URL, app sẽ gửi prompt qua server của bạn để giấu API Key hoàn toàn.</p>
@@ -1054,7 +1070,9 @@
 
     let aiConfig = {
       apiKey: '',
-      proxyUrl: ''
+      proxyUrl: '',
+      model: 'gemini-flash-latest',
+      availableModels: []
     };
 
     let currentDateKey = getTodayKey();
@@ -1496,6 +1514,13 @@
     function openSettingsModal() {
       document.getElementById('settings-api-key').value = aiConfig.apiKey || '';
       document.getElementById('settings-proxy-url').value = aiConfig.proxyUrl || '';
+      populateModelSelect(aiConfig.availableModels || [], aiConfig.model || 'gemini-flash-latest');
+      const statusEl = document.getElementById('settings-model-status');
+      if (statusEl) {
+        statusEl.textContent = aiConfig.availableModels && aiConfig.availableModels.length > 0
+          ? `Đang dùng: ${aiConfig.model || 'gemini-flash-latest'} (${aiConfig.availableModels.length} model đã dò).`
+          : 'Nếu gặp lỗi 404, app sẽ tự động dò và chuyển sang model Flash khả dụng.';
+      }
       const modal = document.getElementById('settings-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1507,43 +1532,118 @@
       modal.classList.remove('flex');
     }
 
+    function onModelSelectChange() {
+      const selectEl = document.getElementById('settings-model-select');
+      const customEl = document.getElementById('settings-model-custom');
+      if (!selectEl || !customEl) return;
+      if (selectEl.value === '__custom__') {
+        customEl.classList.remove('hidden');
+        customEl.focus();
+      } else {
+        customEl.classList.add('hidden');
+      }
+    }
+
+    function populateModelSelect(modelsList, selectedModel) {
+      const selectEl = document.getElementById('settings-model-select');
+      const customEl = document.getElementById('settings-model-custom');
+      if (!selectEl || !customEl) return;
+
+      const defaults = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+      const merged = [];
+      const seen = new Set();
+
+      const addUnique = (m) => {
+        if (m && !seen.has(m)) {
+          seen.add(m);
+          merged.push(m);
+        }
+      };
+
+      (modelsList || []).forEach(addUnique);
+      defaults.forEach(addUnique);
+
+      selectEl.innerHTML = '';
+      merged.forEach((m, idx) => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        let label = m;
+        if (modelsList && modelsList.length > 0 && idx === 0) {
+          label = `${m} (Khuyên dùng - Flash mới nhất)`;
+        } else if (m === 'gemini-flash-latest') {
+          label = `${m} (Mặc định)`;
+        }
+        opt.textContent = label;
+        selectEl.appendChild(opt);
+      });
+
+      const customOpt = document.createElement('option');
+      customOpt.value = '__custom__';
+      customOpt.textContent = '✏️ Tự nhập tên model khác...';
+      selectEl.appendChild(customOpt);
+
+      const target = selectedModel || 'gemini-flash-latest';
+      if (seen.has(target)) {
+        selectEl.value = target;
+        customEl.value = '';
+        customEl.classList.add('hidden');
+      } else {
+        selectEl.value = '__custom__';
+        customEl.value = target;
+        customEl.classList.remove('hidden');
+      }
+    }
+
     function handleSaveSettings(e) {
       e.preventDefault();
+      const selectEl = document.getElementById('settings-model-select');
+      const customEl = document.getElementById('settings-model-custom');
+      const chosenModel = selectEl && selectEl.value === '__custom__'
+        ? (customEl.value.trim() || 'gemini-flash-latest')
+        : (selectEl ? selectEl.value : 'gemini-flash-latest');
+
       aiConfig.apiKey = document.getElementById('settings-api-key').value.trim();
       aiConfig.proxyUrl = document.getElementById('settings-proxy-url').value.trim();
+      aiConfig.model = chosenModel.replace(/^models\//i, '');
       saveAiSettings();
       closeSettingsModal();
-      showToast('Đã lưu cài đặt AI cục bộ trên trình duyệt!', 'success');
+      showToast(`Đã lưu cài đặt AI (Model: ${aiConfig.model})!`, 'success');
     }
 
     function clearAiSettings() {
-      aiConfig = { apiKey: '', proxyUrl: '' };
+      aiConfig = { apiKey: '', proxyUrl: '', model: 'gemini-flash-latest', availableModels: [] };
       saveAiSettings();
       document.getElementById('settings-api-key').value = '';
       document.getElementById('settings-proxy-url').value = '';
+      populateModelSelect([], 'gemini-flash-latest');
+      const statusEl = document.getElementById('settings-model-status');
+      if (statusEl) statusEl.textContent = 'Đã đặt lại về mặc định (gemini-flash-latest).';
       showToast('Đã xóa API Key và Proxy URL khỏi trình duyệt.', 'info');
     }
 
     // =========================================================================
-    // 6. TEMPLATES (BUILT-IN & CUSTOM)
+    // 6. TEMPLATES MANAGEMENT (BUILT-IN & CUSTOM)
     // =========================================================================
     function switchTemplateTab(tab) {
-      activeTemplateTab = tab;
-      const btnBuilt = document.getElementById('tab-tpl-builtin');
+      activeTemplateTab = tab === 'custom' ? 'custom' : 'builtin';
+      const btnBuiltin = document.getElementById('tab-tpl-builtin');
       const btnCustom = document.getElementById('tab-tpl-custom');
-      const listBuilt = document.getElementById('tpl-list-builtin');
+      const listBuiltin = document.getElementById('tpl-list-builtin');
       const listCustom = document.getElementById('tpl-list-custom');
 
-      if (tab === 'builtin') {
-        btnBuilt.className = 'py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition';
-        btnCustom.className = 'py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
-        listBuilt.classList.remove('hidden');
+      const activeClass = 'py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition';
+      const idleClass = 'py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+
+      if (activeTemplateTab === 'builtin') {
+        btnBuiltin.className = activeClass;
+        btnCustom.className = idleClass;
+        listBuiltin.classList.remove('hidden');
         listCustom.classList.add('hidden');
       } else {
-        btnCustom.className = 'py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition';
-        btnBuilt.className = 'py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+        btnBuiltin.className = idleClass;
+        btnCustom.className = activeClass;
+        listBuiltin.classList.add('hidden');
         listCustom.classList.remove('hidden');
-        listBuilt.classList.add('hidden');
         renderCustomTemplates();
       }
     }
@@ -1555,7 +1655,7 @@
       if (day.tasks.length > 0) {
         showConfirm(
           'Áp dụng lịch trình mẫu',
-          'Lịch ngày hiện tại đang có công việc. Bạn muốn thay thế bằng mẫu này không?',
+          'Lịch trình hiện tại của ngày này sẽ được thay thế bằng mẫu bạn chọn. Bạn có muốn tiếp tục?',
           () => applyTemplateObject(tpl, true)
         );
       } else {
@@ -1563,14 +1663,14 @@
       }
     }
 
-    function applyCustomTemplate(tplId) {
+    function requestApplyCustomTemplate(tplId) {
       const tpl = store.customTemplates.find(t => t.id === tplId);
       if (!tpl) return;
       const day = getCurrentDay();
       if (day.tasks.length > 0) {
         showConfirm(
           `Áp dụng mẫu "${tpl.name}"`,
-          'Lịch ngày hiện tại sẽ được thay thế bằng mẫu đã lưu. Tiếp tục?',
+          'Lịch trình hiện tại của ngày này sẽ được thay thế. Bạn có muốn tiếp tục?',
           () => applyTemplateObject(tpl, true)
         );
       } else {
@@ -1580,9 +1680,10 @@
 
     function applyTemplateObject(tpl, notify = true) {
       const day = getCurrentDay();
+      const prevTasks = JSON.parse(JSON.stringify(day.tasks));
       day.dayStart = tpl.dayStart || '08:00';
       day.dayEnd = tpl.dayEnd || '22:00';
-      day.bufferDuration = tpl.bufferDuration ?? 10;
+      day.bufferDuration = typeof tpl.bufferDuration === 'number' ? tpl.bufferDuration : 10;
       day.tasks = (tpl.tasks || []).map(t => ({
         id: generateId(),
         title: t.title,
@@ -1597,17 +1698,27 @@
       syncDateUI();
       recalculateTimes();
       saveStore();
-      if (timerState.dateKey === currentDateKey) clearTimer();
       preloadTimerIfIdle();
       renderAll();
 
-      if (notify) showToast('Đã áp dụng mô hình lịch trình mẫu!', 'success');
+      if (notify) {
+        if (prevTasks.length > 0) {
+          setUndo('Đã áp dụng lịch trình mẫu!', () => {
+            day.tasks = prevTasks;
+            recalculateTimes();
+            saveStore();
+            renderAll();
+          });
+        } else {
+          showToast('Đã áp dụng lịch trình mẫu!', 'success');
+        }
+      }
     }
 
     function openTemplateModal() {
       const day = getCurrentDay();
       if (day.tasks.length === 0) {
-        showToast('Hãy tạo ít nhất 1 hộp thời gian trước khi lưu mẫu.', 'warning');
+        showToast('Hãy tạo ít nhất 1 hộp thời gian trước khi lưu làm mẫu.', 'warning');
         return;
       }
       document.getElementById('tpl-name').value = '';
@@ -1615,6 +1726,7 @@
       const modal = document.getElementById('template-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      document.getElementById('tpl-name').focus();
     }
 
     function closeTemplateModal() {
@@ -1633,16 +1745,16 @@
       store.customTemplates.unshift({
         id: generateId(),
         name,
-        desc: desc || `${day.tasks.length} hộp • ${day.dayStart}–${day.dayEnd}`,
+        desc: desc || `${day.tasks.length} hộp • ${day.dayStart} – ${day.dayEnd}`,
         dayStart: day.dayStart,
         dayEnd: day.dayEnd,
         bufferDuration: day.bufferDuration,
         tasks: day.tasks.map(t => ({
           title: t.title,
           note: t.note || '',
-          duration: t.duration,
-          priority: t.priority,
-          boxType: t.boxType,
+          duration: Number(t.duration) || 30,
+          priority: t.priority || 'medium',
+          boxType: t.boxType || 'hard',
           isAutoBuffer: Boolean(t.isAutoBuffer)
         }))
       });
@@ -1654,79 +1766,88 @@
       showToast(`Đã lưu mẫu "${name}"!`, 'success');
     }
 
-    function deleteCustomTemplate(tplId) {
-      store.customTemplates = store.customTemplates.filter(t => t.id !== tplId);
-      saveStore();
-      renderCustomTemplates();
-      showToast('Đã xóa mẫu cá nhân.', 'info');
+    function deleteCustomTemplate(tplId, e) {
+      if (e) e.stopPropagation();
+      const tpl = store.customTemplates.find(t => t.id === tplId);
+      if (!tpl) return;
+      showConfirm(
+        'Xóa mẫu cá nhân',
+        `Bạn có chắc muốn xóa mẫu "${tpl.name}" không?`,
+        () => {
+          store.customTemplates = store.customTemplates.filter(t => t.id !== tplId);
+          saveStore();
+          renderCustomTemplates();
+          showToast('Đã xóa mẫu cá nhân.', 'info');
+        }
+      );
     }
 
     function renderCustomTemplates() {
       const countEl = document.getElementById('custom-tpl-count');
       const container = document.getElementById('tpl-list-custom');
-      countEl.textContent = store.customTemplates.length;
+      if (countEl) countEl.textContent = store.customTemplates.length;
+      if (!container) return;
 
+      container.innerHTML = '';
       if (store.customTemplates.length === 0) {
-        container.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">Chưa có mẫu cá nhân nào.<br/>Bấm <strong>+ Lưu làm mẫu</strong> để tạo nhanh.</div>';
+        container.innerHTML =
+          '<div class="p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-500 dark:text-slate-400">' +
+            'Chưa có mẫu cá nhân nào. Bấm <strong>+ Lưu làm mẫu</strong> ở góc trên để lưu lịch hiện tại.' +
+          '</div>';
         return;
       }
 
-      container.innerHTML = store.customTemplates.map(tpl => (
-        '<div class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-brand-500 transition">' +
-          '<button type="button" onclick="applyCustomTemplate(\'' + tpl.id + '\')" class="flex-1 text-left min-w-0">' +
+      store.customTemplates.forEach(tpl => {
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-brand-500 hover:bg-brand-50/50 dark:hover:bg-brand-950/30 transition cursor-pointer flex items-start justify-between gap-2';
+        card.onclick = () => requestApplyCustomTemplate(tpl.id);
+        card.innerHTML =
+          '<div class="min-w-0 flex-1">' +
             '<div class="font-semibold text-sm text-slate-900 dark:text-white truncate">' + escapeHtml(tpl.name) + '</div>' +
-            '<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(tpl.desc) + '</div>' +
-          '</button>' +
-          '<button type="button" onclick="deleteCustomTemplate(\'' + tpl.id + '\')" title="Xóa mẫu" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">✕</button>' +
-        '</div>'
-      )).join('');
+            '<p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">' + escapeHtml(tpl.desc || '') + '</p>' +
+          '</div>' +
+          '<button type="button" onclick="deleteCustomTemplate(\'' + tpl.id + '\', event)" title="Xóa mẫu" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition text-xs">✕</button>';
+        container.appendChild(card);
+      });
     }
 
     // =========================================================================
-    // 7. QUICK SLASH PARSER, AUTO-BOX & TASK CRUD
+    // 7. BRAIN DUMP, SLASH QUICK SPLIT (/) & SMART AUTO-BOX
     // =========================================================================
-    function parseSlashSegment(rawSegment, defaults) {
-      let text = rawSegment.trim();
-      if (!text) return null;
-
+    function parseSlashSegment(rawText, defaults) {
+      let text = rawText.trim();
       let duration = defaults.duration;
       let priority = defaults.priority;
       let boxType = defaults.boxType;
 
-      // Detect duration like 1.5h, 2g, 45p, 30ph, 90m, 1h30
-      const hmMatch = text.match(/(\d+)\s*(?:h|g|giờ)\s*(\d+)\s*(?:p|ph|phút|m)?\b/i);
+      // Match 1h30, 1g30p, 1.5h, 2 tiếng, 45p, 45 phút
+      const hmMatch = text.match(/(\d+)\s*(?:h|g|giờ|tiếng)\s*(\d+)\s*(?:p|phút|m)?\b/i);
       if (hmMatch) {
         duration = parseInt(hmMatch[1], 10) * 60 + parseInt(hmMatch[2], 10);
-        text = text.replace(hmMatch[0], ' ');
+        text = text.replace(hmMatch[0], '').trim();
       } else {
         const hMatch = text.match(/(\d+(?:[.,]\d+)?)\s*(?:h|g|giờ|tiếng)\b/i);
-        const mMatch = text.match(/(\d+)\s*(?:p|ph|phút|min|m)\b/i);
+        const mMatch = text.match(/(\d+)\s*(?:p|phút|min|m)\b/i);
         if (hMatch) {
           duration = Math.round(parseFloat(hMatch[1].replace(',', '.')) * 60);
-          text = text.replace(hMatch[0], ' ');
+          text = text.replace(hMatch[0], '').trim();
         } else if (mMatch) {
           duration = parseInt(mMatch[1], 10);
-          text = text.replace(mMatch[0], ' ');
+          text = text.replace(mMatch[0], '').trim();
         }
       }
 
       duration = Math.max(5, Math.min(480, Math.round(duration / 5) * 5));
 
-      // Detect priority & break keywords
-      if (/\b(gấp|quan trọng|ưu tiên|deadline|mit|khẩn)\b/i.test(text)) {
-        priority = 'high';
-      } else if (/\b(nhẹ|vặt|rảnh|thư giãn)\b/i.test(text)) {
-        priority = 'low';
-      }
-
-      if (/\b(ăn trưa|ăn tối|ăn sáng|nghỉ|ngủ trưa|giải lao|buffer|cafe|cà phê)\b/i.test(text)) {
+      const lower = text.toLowerCase();
+      if (/(ăn trưa|ăn tối|ăn sáng|nghỉ trưa|nghỉ ngơi|giải lao|ngủ trưa|cà phê|coffee|buffer)/i.test(lower)) {
         boxType = 'buffer';
         priority = 'low';
+      } else if (/(gấp|quan trọng|ưu tiên|khẩn|mit|deadline)/i.test(lower)) {
+        priority = 'high';
       }
 
-      const cleanTitle = text.replace(/\s+/g, ' ').replace(/^[-,:;]+|[-,:;]+$/g, '').trim();
-      if (!cleanTitle) return null;
-
+      const cleanTitle = text.replace(/\s{2,}/g, ' ').replace(/^[-–•,]+|[-–•,]+$/g, '').trim() || rawText.trim();
       return {
         id: generateId(),
         title: cleanTitle,
@@ -1741,46 +1862,33 @@
 
     function handleAddTask(e) {
       e.preventDefault();
-      const inputEl = document.getElementById('task-title');
-      const noteEl = document.getElementById('task-note');
-      const raw = inputEl.value.trim();
+      const titleInput = document.getElementById('task-title');
+      const noteInput = document.getElementById('task-note');
+      const raw = titleInput.value.trim();
       if (!raw) return;
 
       const defaults = {
         duration: parseInt(document.getElementById('task-duration').value, 10) || 45,
-        priority: document.getElementById('task-priority').value,
-        boxType: document.querySelector('input[name="boxType"]:checked').value
+        priority: document.getElementById('task-priority').value || 'medium',
+        boxType: (document.querySelector('input[name="boxType"]:checked') || {}).value || 'hard'
       };
 
       const day = getCurrentDay();
-      if (raw.includes('/')) {
-        const parts = raw.split('/').map(s => s.trim()).filter(Boolean);
-        const added = [];
-        parts.forEach(part => {
-          const parsed = parseSlashSegment(part, defaults);
-          if (parsed) added.push(parsed);
-        });
-        if (added.length === 0) return;
+      const segments = raw.split('/').map(s => s.trim()).filter(Boolean);
+
+      if (segments.length > 1) {
+        const added = segments.map(seg => parseSlashSegment(seg, defaults));
         day.tasks.push(...added);
-        showToast(`Đã tách nhanh ${added.length} hộp thời gian bằng dấu /!`, 'success');
+        showToast(`Đã tách nhanh thành ${added.length} hộp thời gian!`, 'success');
       } else {
-        const parsed = parseSlashSegment(raw, defaults) || {
-          id: generateId(),
-          title: raw,
-          note: '',
-          duration: defaults.duration,
-          priority: defaults.priority,
-          boxType: defaults.boxType,
-          isAutoBuffer: false,
-          completed: false
-        };
-        parsed.note = noteEl.value.trim();
-        day.tasks.push(parsed);
+        const task = parseSlashSegment(raw, defaults);
+        task.note = noteInput.value.trim();
+        day.tasks.push(task);
         showToast('Đã thêm hộp thời gian mới.', 'success');
       }
 
-      inputEl.value = '';
-      noteEl.value = '';
+      titleInput.value = '';
+      noteInput.value = '';
       recalculateTimes();
       saveStore();
       preloadTimerIfIdle();
@@ -1789,52 +1897,41 @@
 
     function autoBoxSchedule() {
       const day = getCurrentDay();
-      // Remove only previously auto-generated buffers, keep fixed breaks (lunch, dinner, etc.)
-      const meaningfulTasks = day.tasks.filter(t => !t.isAutoBuffer);
-      if (meaningfulTasks.length === 0) {
-        showToast('Hãy thêm ít nhất một công việc trước khi Auto-Box.', 'warning');
+      const nonAutoTasks = day.tasks.filter(t => !t.isAutoBuffer);
+      const workTasks = nonAutoTasks.filter(t => t.boxType !== 'buffer');
+
+      if (workTasks.length === 0) {
+        showToast('Hãy thêm ít nhất một công việc trước khi tự động xếp lịch.', 'warning');
         return;
       }
 
       const prevSnapshot = JSON.parse(JSON.stringify(day.tasks));
-      const bufferMins = day.bufferDuration || 0;
+      const bufferMins = Math.max(0, parseInt(document.getElementById('buffer-duration').value, 10) || 0);
+      day.bufferDuration = bufferMins;
+
+      // Keep fixed breaks (e.g. lunch/dinner) at their relative slot indices, sort only work tasks
       const priorityWeight = { high: 3, medium: 2, low: 1 };
+      const sortedWork = [...workTasks].sort((a, b) => (priorityWeight[b.priority] || 0) - (priorityWeight[a.priority] || 0));
 
-      // Keep fixed breaks near their relative position while sorting work blocks by priority
-      const fixedBreaks = [];
-      const workOnly = [];
-      meaningfulTasks.forEach((t, idx) => {
-        if (t.boxType === 'buffer') {
-          fixedBreaks.push({ task: t, ratio: idx / Math.max(1, meaningfulTasks.length - 1) });
-        } else {
-          workOnly.push(t);
+      let workCursor = 0;
+      const ordered = nonAutoTasks.map(item => {
+        if (item.boxType === 'buffer') {
+          return { ...item, actualStartMins: undefined, isEarlyStart: false };
         }
+        const nextWork = sortedWork[workCursor++];
+        return { ...nextWork, actualStartMins: undefined, isEarlyStart: false };
       });
 
-      workOnly.sort((a, b) => (priorityWeight[b.priority] || 0) - (priorityWeight[a.priority] || 0));
-
-      const merged = [...workOnly];
-      fixedBreaks.forEach(fb => {
-        const insertIdx = Math.min(merged.length, Math.max(0, Math.round(fb.ratio * merged.length)));
-        merged.splice(insertIdx, 0, fb.task);
-      });
-
-      const finalTasks = [];
-      merged.forEach((task, idx) => {
-        const cleanTask = { ...task, actualStartMins: undefined, isEarlyStart: false };
-        finalTasks.push(cleanTask);
-        const nextTask = merged[idx + 1];
-        if (
-          bufferMins > 0 &&
-          task.boxType !== 'buffer' &&
-          task.duration >= 45 &&
-          nextTask &&
-          nextTask.boxType !== 'buffer'
-        ) {
-          finalTasks.push({
+      const newSchedule = [];
+      ordered.forEach((task, idx) => {
+        newSchedule.push(task);
+        const nextTask = ordered[idx + 1];
+        // Insert auto-buffer after large work blocks (>= 45m) if next item isn't already a break
+        if (bufferMins > 0 && task.boxType !== 'buffer' && task.duration >= 45 && nextTask && nextTask.boxType !== 'buffer') {
+          newSchedule.push({
             id: generateId(),
-            title: `Nghỉ ngắn / Đệm (${bufferMins}p)`,
-            note: 'Uống nước, đứng dậy giãn cơ',
+            title: `Nghỉ ngắn / Vùng đệm (${bufferMins}p)`,
+            note: 'Đứng dậy, uống nước & thư giãn mắt',
             duration: bufferMins,
             priority: 'low',
             boxType: 'buffer',
@@ -1844,13 +1941,18 @@
         }
       });
 
-      day.tasks = finalTasks;
+      day.tasks = newSchedule;
       recalculateTimes();
       saveStore();
-      preloadTimerIfIdle();
       renderAll();
 
-      setUndo('Đã Auto-Box lịch trình!', () => {
+      const dayEndMins = timeToMinutes(day.dayEnd);
+      const overflowCount = day.tasks.filter(t => t.endMins > dayEndMins).length;
+      const msg = overflowCount > 0
+        ? `⚡ Đã Auto-Box! Lưu ý: Có ${overflowCount} hộp vượt khung ${day.dayEnd}.`
+        : '⚡ Đã tự động xếp lịch, giữ nguyên giờ nghỉ cố định & chèn vùng đệm!';
+
+      setUndo(msg, () => {
         day.tasks = prevSnapshot;
         recalculateTimes();
         saveStore();
@@ -1858,6 +1960,9 @@
       });
     }
 
+    // =========================================================================
+    // 8. TASK CRUD, EDIT MODAL & DRAG-AND-DROP
+    // =========================================================================
     function toggleTaskComplete(id) {
       const day = getCurrentDay();
       const task = day.tasks.find(t => t.id === id);
@@ -1871,6 +1976,7 @@
       const day = getCurrentDay();
       const idx = day.tasks.findIndex(t => t.id === id);
       if (idx === -1) return;
+
       const removed = day.tasks[idx];
       day.tasks.splice(idx, 1);
 
@@ -1885,7 +1991,7 @@
       renderAll();
 
       setUndo(`Đã xóa "${removed.title}".`, () => {
-        day.tasks.splice(idx, 0, removed);
+        day.tasks.splice(Math.min(idx, day.tasks.length), 0, removed);
         recalculateTimes();
         saveStore();
         renderAll();
@@ -1903,6 +2009,9 @@
       day.tasks[idx] = day.tasks[newIdx];
       day.tasks[newIdx] = temp;
 
+      day.tasks[idx].actualStartMins = undefined;
+      day.tasks[newIdx].actualStartMins = undefined;
+
       recalculateTimes();
       saveStore();
       renderAll();
@@ -1912,12 +2021,13 @@
       const day = getCurrentDay();
       const task = day.tasks.find(t => t.id === id);
       if (!task) return;
+
       document.getElementById('edit-id').value = task.id;
       document.getElementById('edit-title').value = task.title;
       document.getElementById('edit-note').value = task.note || '';
       document.getElementById('edit-duration').value = task.duration;
-      document.getElementById('edit-priority').value = task.priority;
-      document.getElementById('edit-box-type').value = task.boxType;
+      document.getElementById('edit-priority').value = task.priority || 'medium';
+      document.getElementById('edit-box-type').value = task.boxType || 'hard';
 
       const modal = document.getElementById('edit-modal');
       modal.classList.remove('hidden');
@@ -1937,10 +2047,12 @@
       const task = day.tasks.find(t => t.id === id);
       if (!task) return;
 
+      const newDuration = Math.max(5, Math.min(480, parseInt(document.getElementById('edit-duration').value, 10) || 30));
       const oldDuration = task.duration;
-      task.title = document.getElementById('edit-title').value.trim();
+
+      task.title = document.getElementById('edit-title').value.trim() || task.title;
       task.note = document.getElementById('edit-note').value.trim();
-      task.duration = Math.max(5, parseInt(document.getElementById('edit-duration').value, 10) || 30);
+      task.duration = newDuration;
       task.priority = document.getElementById('edit-priority').value;
       task.boxType = document.getElementById('edit-box-type').value;
       if (task.boxType !== 'buffer') task.isAutoBuffer = false;
@@ -1948,12 +2060,18 @@
       recalculateTimes();
       saveStore();
 
-      // Sync Focus Timer if editing the currently loaded task
+      // Sync Focus Timer if editing the currently loaded box
       if (timerState.taskId === task.id && timerState.dateKey === currentDateKey) {
         document.getElementById('timer-task-title').textContent = task.title;
-        if (!timerState.isRunning && oldDuration !== task.duration) {
+        if (!timerState.isRunning) {
           timerState.totalSeconds = task.duration * 60;
           timerState.remainingSeconds = task.duration * 60;
+          updateTimerDisplay();
+        } else if (newDuration !== oldDuration && timerState.endTimeMs) {
+          const diffSecs = (newDuration - oldDuration) * 60;
+          timerState.totalSeconds = Math.max(60, timerState.totalSeconds + diffSecs);
+          timerState.remainingSeconds = Math.max(0, timerState.remainingSeconds + diffSecs);
+          timerState.endTimeMs += diffSecs * 1000;
           updateTimerDisplay();
         }
         updateTimerMetaText(task);
@@ -1964,179 +2082,6 @@
       showToast('Đã cập nhật hộp thời gian.', 'success');
     }
 
-    // =========================================================================
-    // 8. MERGE BOXES (1-CLICK SPLIT GROUP & MULTI-SELECT)
-    // =========================================================================
-    function toggleMergeMode(forceState) {
-      mergeMode = typeof forceState === 'boolean' ? forceState : !mergeMode;
-      selectedMergeIds.clear();
-
-      const bar = document.getElementById('merge-action-bar');
-      const label = document.getElementById('btn-merge-mode-label');
-      const btn = document.getElementById('btn-merge-mode');
-
-      if (mergeMode) {
-        bar.classList.remove('hidden');
-        label.textContent = 'Đang chọn gộp';
-        btn.classList.add('ring-2', 'ring-brand-500');
-      } else {
-        bar.classList.add('hidden');
-        label.textContent = 'Gộp hộp';
-        btn.classList.remove('ring-2', 'ring-brand-500');
-      }
-
-      updateMergeBarUI();
-      renderTimeline();
-    }
-
-    function toggleMergeSelection(id) {
-      if (selectedMergeIds.has(id)) {
-        selectedMergeIds.delete(id);
-      } else {
-        selectedMergeIds.add(id);
-      }
-      updateMergeBarUI();
-      renderTimeline();
-    }
-
-    function updateMergeBarUI() {
-      const info = document.getElementById('merge-selection-info');
-      const confirmBtn = document.getElementById('btn-confirm-merge-bar');
-      if (!info || !confirmBtn) return;
-
-      const day = getCurrentDay();
-      const chosen = day.tasks.filter(t => selectedMergeIds.has(t.id));
-      const totalMins = chosen.reduce((sum, t) => sum + Number(t.duration || 0), 0);
-
-      if (chosen.length === 0) {
-        info.textContent = 'Chọn từ 2 hộp trở lên bên dưới để gộp thành 1 hộp.';
-        confirmBtn.disabled = true;
-      } else if (chosen.length === 1) {
-        info.textContent = `Đã chọn 1 hộp (${formatDurationVi(totalMins)}). Chọn thêm ít nhất 1 hộp nữa.`;
-        confirmBtn.disabled = true;
-      } else {
-        info.textContent = `Đã chọn ${chosen.length} hộp • Tổng thời lượng: ${formatDurationVi(totalMins)}.`;
-        confirmBtn.disabled = false;
-      }
-    }
-
-    function openMergeModal() {
-      const day = getCurrentDay();
-      const chosen = day.tasks.filter(t => selectedMergeIds.has(t.id));
-      if (chosen.length < 2) {
-        showToast('Hãy chọn ít nhất 2 hộp để gộp.', 'warning');
-        return;
-      }
-
-      const totalMins = chosen.reduce((sum, t) => sum + Number(t.duration || 0), 0);
-      const priorityRank = { high: 3, medium: 2, low: 1 };
-      const topPriority = chosen.reduce((best, t) => (priorityRank[t.priority] > priorityRank[best] ? t.priority : best), 'low');
-      const firstWork = chosen.find(t => t.boxType !== 'buffer') || chosen[0];
-      const suggestedTitle = chosen[0].splitParentTitle || chosen.map(t => t.title).slice(0, 2).join(' + ');
-      const mergedNotes = chosen.map(t => t.note).filter(Boolean).join(' • ');
-
-      document.getElementById('merge-summary-text').textContent = `Đang gộp ${chosen.length} hộp thời gian thành 1 hộp duy nhất tại vị trí của hộp đầu tiên.`;
-      document.getElementById('merge-title').value = suggestedTitle;
-      document.getElementById('merge-note').value = mergedNotes;
-      document.getElementById('merge-duration').value = Math.min(480, Math.max(5, totalMins));
-      document.getElementById('merge-priority').value = topPriority;
-      document.getElementById('merge-box-type').value = firstWork.boxType || 'hard';
-
-      const modal = document.getElementById('merge-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeMergeModal() {
-      const modal = document.getElementById('merge-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function handleConfirmMerge(e) {
-      e.preventDefault();
-      const day = getCurrentDay();
-      const chosenIds = new Set(selectedMergeIds);
-      const firstIdx = day.tasks.findIndex(t => chosenIds.has(t.id));
-      if (firstIdx === -1) return;
-
-      const prevSnapshot = JSON.parse(JSON.stringify(day.tasks));
-      const newTask = {
-        id: generateId(),
-        title: document.getElementById('merge-title').value.trim(),
-        note: document.getElementById('merge-note').value.trim(),
-        duration: Math.max(5, parseInt(document.getElementById('merge-duration').value, 10) || 30),
-        priority: document.getElementById('merge-priority').value,
-        boxType: document.getElementById('merge-box-type').value,
-        isAutoBuffer: false,
-        completed: false
-      };
-
-      const remaining = day.tasks.filter(t => !chosenIds.has(t.id));
-      remaining.splice(firstIdx, 0, newTask);
-      day.tasks = remaining;
-
-      if (timerState.dateKey === currentDateKey && chosenIds.has(timerState.taskId)) {
-        clearTimer();
-      }
-
-      closeMergeModal();
-      toggleMergeMode(false);
-      recalculateTimes();
-      saveStore();
-      preloadTimerIfIdle();
-      renderAll();
-
-      setUndo(`Đã gộp ${chosenIds.size} hộp thành "${newTask.title}".`, () => {
-        day.tasks = prevSnapshot;
-        recalculateTimes();
-        saveStore();
-        renderAll();
-      });
-    }
-
-    function mergeSplitGroup(groupId) {
-      const day = getCurrentDay();
-      const members = day.tasks.filter(t => t.splitGroupId === groupId);
-      if (members.length < 2) {
-        showToast('Chỉ còn 1 hộp trong nhóm này.', 'info');
-        return;
-      }
-
-      const prevSnapshot = JSON.parse(JSON.stringify(day.tasks));
-      const firstIdx = day.tasks.findIndex(t => t.splitGroupId === groupId);
-      const totalMins = members.reduce((sum, t) => sum + Number(t.duration || 0), 0);
-      const first = members[0];
-      const mergedTask = {
-        id: generateId(),
-        title: first.splitParentTitle || first.title,
-        note: members.map(m => m.title).join(' → '),
-        duration: totalMins,
-        priority: first.priority || 'medium',
-        boxType: first.boxType || 'hard',
-        isAutoBuffer: false,
-        completed: members.every(m => m.completed)
-      };
-
-      const remaining = day.tasks.filter(t => t.splitGroupId !== groupId);
-      remaining.splice(firstIdx, 0, mergedTask);
-      day.tasks = remaining;
-
-      recalculateTimes();
-      saveStore();
-      renderAll();
-
-      setUndo(`Đã gộp lại ${members.length} bước về "${mergedTask.title}".`, () => {
-        day.tasks = prevSnapshot;
-        recalculateTimes();
-        saveStore();
-        renderAll();
-      });
-    }
-
-    // =========================================================================
-    // 9. DRAG & DROP REORDERING
-    // =========================================================================
     function handleDragStart(e, id) {
       draggedTaskId = id;
       e.dataTransfer.effectAllowed = 'move';
@@ -2163,22 +2108,27 @@
 
     function handleDrop(e, targetId) {
       e.preventDefault();
-      const targetEl = e.currentTarget;
-      const insertAfter = targetEl.classList.contains('drag-over-bottom');
-      targetEl.classList.remove('drag-over-top', 'drag-over-bottom');
+      const isBefore = e.currentTarget.classList.contains('drag-over-top');
+      e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom');
 
-      if (!draggedTaskId || draggedTaskId === targetId) return;
+      const sourceId = draggedTaskId || e.dataTransfer.getData('text/plain');
+      if (!sourceId || sourceId === targetId) return;
 
       const day = getCurrentDay();
-      const fromIdx = day.tasks.findIndex(t => t.id === draggedTaskId);
+      const fromIdx = day.tasks.findIndex(t => t.id === sourceId);
       if (fromIdx === -1) return;
 
       const [moved] = day.tasks.splice(fromIdx, 1);
-      let toIdx = day.tasks.findIndex(t => t.id === targetId);
-      if (toIdx === -1) return;
-      if (insertAfter) toIdx += 1;
+      moved.actualStartMins = undefined;
+      moved.isEarlyStart = false;
 
-      day.tasks.splice(toIdx, 0, moved);
+      let toIdx = day.tasks.findIndex(t => t.id === targetId);
+      if (toIdx === -1) {
+        day.tasks.push(moved);
+      } else {
+        day.tasks.splice(isBefore ? toIdx : toIdx + 1, 0, moved);
+      }
+
       recalculateTimes();
       saveStore();
       renderAll();
@@ -2186,16 +2136,264 @@
 
     function handleDragEnd(e) {
       draggedTaskId = null;
-      e.currentTarget.classList.remove('dragging-item');
+      e.currentTarget.classList.remove('dragging-item', 'drag-over-top', 'drag-over-bottom');
       document.querySelectorAll('.drag-over-top, .drag-over-bottom').forEach(el => {
         el.classList.remove('drag-over-top', 'drag-over-bottom');
       });
     }
 
     // =========================================================================
-    // 10. GEMINI AI ENGINE (BYOK + PROXY SUPPORT)
+    // 9. MERGE BOXES (1-CLICK SPLIT GROUP & MULTI-SELECT MODE)
     // =========================================================================
-    async function callGeminiStructured(promptText) {
+    function toggleMergeMode(forceState) {
+      mergeMode = typeof forceState === 'boolean' ? forceState : !mergeMode;
+      selectedMergeIds.clear();
+
+      const bar = document.getElementById('merge-action-bar');
+      const label = document.getElementById('btn-merge-mode-label');
+      if (bar) bar.classList.toggle('hidden', !mergeMode);
+      if (label) label.textContent = mergeMode ? 'Đang chọn gộp...' : 'Gộp hộp';
+
+      updateMergeActionBar();
+      renderTimeline();
+    }
+
+    function toggleMergeSelection(id) {
+      if (!mergeMode) return;
+      if (selectedMergeIds.has(id)) {
+        selectedMergeIds.delete(id);
+      } else {
+        selectedMergeIds.add(id);
+      }
+      updateMergeActionBar();
+      renderTimeline();
+    }
+
+    function updateMergeActionBar() {
+      const info = document.getElementById('merge-selection-info');
+      const btn = document.getElementById('btn-confirm-merge-bar');
+      if (!info || !btn) return;
+
+      const count = selectedMergeIds.size;
+      if (count === 0) {
+        info.textContent = 'Chọn từ 2 hộp trở lên bên dưới để gộp thành 1 hộp.';
+      } else if (count === 1) {
+        info.textContent = 'Đã chọn 1 hộp — hãy chọn thêm ít nhất 1 hộp nữa.';
+      } else {
+        const day = getCurrentDay();
+        const totalMins = day.tasks
+          .filter(t => selectedMergeIds.has(t.id))
+          .reduce((s, t) => s + Number(t.duration || 0), 0);
+        info.textContent = `Đã chọn ${count} hộp (Tổng: ${formatDurationVi(totalMins)}).`;
+      }
+      btn.disabled = count < 2;
+    }
+
+    function openMergeModal() {
+      const day = getCurrentDay();
+      const selected = day.tasks.filter(t => selectedMergeIds.has(t.id));
+      if (selected.length < 2) {
+        showToast('Hãy chọn ít nhất 2 hộp để gộp.', 'warning');
+        return;
+      }
+
+      const totalMins = selected.reduce((s, t) => s + Number(t.duration || 0), 0);
+      const priorityRank = { high: 3, medium: 2, low: 1 };
+      const topPriority = selected.reduce((best, t) =>
+        (priorityRank[t.priority] || 0) > (priorityRank[best] || 0) ? t.priority : best, 'low'
+      );
+      const allBuffers = selected.every(t => t.boxType === 'buffer');
+      const mergedBoxType = allBuffers ? 'buffer' : (selected.some(t => t.boxType === 'hard') ? 'hard' : 'soft');
+      const defaultTitle = selected.length === 2
+        ? `${selected[0].title} + ${selected[1].title}`
+        : `${selected[0].title} (+${selected.length - 1} hộp)`;
+      const defaultNote = selected.map(t => t.title).join(' • ');
+
+      document.getElementById('merge-summary-text').textContent = `Đang gộp ${selected.length} hộp thành 1 hộp duy nhất (Tổng thời lượng gốc: ${formatDurationVi(totalMins)}).`;
+      document.getElementById('merge-title').value = defaultTitle;
+      document.getElementById('merge-note').value = defaultNote;
+      document.getElementById('merge-duration').value = Math.min(480, Math.max(5, totalMins));
+      document.getElementById('merge-priority').value = topPriority;
+      document.getElementById('merge-box-type').value = mergedBoxType;
+
+      const modal = document.getElementById('merge-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMergeModal() {
+      const modal = document.getElementById('merge-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleConfirmMerge(e) {
+      e.preventDefault();
+      const day = getCurrentDay();
+      const indices = [];
+      day.tasks.forEach((t, i) => {
+        if (selectedMergeIds.has(t.id)) indices.push(i);
+      });
+      if (indices.length < 2) return;
+
+      const prevSnapshot = JSON.parse(JSON.stringify(day.tasks));
+      const firstIdx = indices[0];
+      const mergedTask = {
+        id: generateId(),
+        title: document.getElementById('merge-title').value.trim() || 'Hộp gộp',
+        note: document.getElementById('merge-note').value.trim(),
+        duration: Math.max(5, Math.min(480, parseInt(document.getElementById('merge-duration').value, 10) || 45)),
+        priority: document.getElementById('merge-priority').value,
+        boxType: document.getElementById('merge-box-type').value,
+        isAutoBuffer: false,
+        completed: false
+      };
+
+      const remaining = day.tasks.filter(t => !selectedMergeIds.has(t.id));
+      remaining.splice(firstIdx, 0, mergedTask);
+      day.tasks = remaining;
+
+      if (selectedMergeIds.has(timerState.taskId) && timerState.dateKey === currentDateKey) {
+        clearTimer();
+      }
+
+      closeMergeModal();
+      toggleMergeMode(false);
+      recalculateTimes();
+      saveStore();
+      preloadTimerIfIdle();
+      renderAll();
+
+      setUndo(`🔗 Đã gộp ${indices.length} hộp thành "${mergedTask.title}".`, () => {
+        day.tasks = prevSnapshot;
+        recalculateTimes();
+        saveStore();
+        renderAll();
+      });
+    }
+
+    function mergeSplitGroup(groupId) {
+      const day = getCurrentDay();
+      const groupTasks = day.tasks.filter(t => t.splitGroupId === groupId);
+      if (groupTasks.length < 2) return;
+
+      const prevSnapshot = JSON.parse(JSON.stringify(day.tasks));
+      const firstIdx = day.tasks.findIndex(t => t.splitGroupId === groupId);
+      const totalMins = groupTasks.reduce((s, t) => s + Number(t.duration || 0), 0);
+      const first = groupTasks[0];
+
+      const merged = {
+        id: generateId(),
+        title: first.splitParentTitle || first.title,
+        note: groupTasks.map(t => t.title).join(' → '),
+        duration: totalMins,
+        priority: first.priority || 'medium',
+        boxType: first.boxType || 'hard',
+        isAutoBuffer: false,
+        completed: groupTasks.every(t => t.completed)
+      };
+
+      day.tasks = day.tasks.filter(t => t.splitGroupId !== groupId);
+      day.tasks.splice(firstIdx, 0, merged);
+
+      recalculateTimes();
+      saveStore();
+      renderAll();
+
+      setUndo(`🔗 Đã gộp lại thành "${merged.title}" (${formatDurationVi(totalMins)}).`, () => {
+        day.tasks = prevSnapshot;
+        recalculateTimes();
+        saveStore();
+        renderAll();
+      });
+    }
+
+    // =========================================================================
+    // 10. GEMINI AI ENGINE (BYOK + PROXY + AUTO-DISCOVERY & 404 FALLBACK)
+    // =========================================================================
+    function scoreGeminiModel(modelName) {
+      const lower = modelName.toLowerCase();
+      let score = 0;
+      if (lower.includes('flash')) score += 1000;
+      if (lower.includes('flash-latest')) score += 250;
+      if (lower.includes('lite')) score -= 80;
+      if (lower.includes('pro')) score += 300;
+      if (lower.includes('exp') || lower.includes('preview')) score -= 20;
+
+      const verMatch = lower.match(/gemini-(\d+)(?:\.(\d+))?/);
+      if (verMatch) {
+        const major = parseInt(verMatch[1], 10) || 0;
+        const minor = parseInt(verMatch[2], 10) || 0;
+        score += major * 100 + minor * 10;
+      }
+      return score;
+    }
+
+    async function discoverAvailableGeminiModels(apiKey) {
+      const key = (apiKey || '').trim();
+      if (!key) throw new Error('Vui lòng nhập Gemini API Key trước khi dò model.');
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`Không thể lấy danh sách model (${res.status}): ${errText.slice(0, 100) || 'Kiểm tra lại API Key'}`);
+      }
+
+      const data = await res.json();
+      const rawModels = Array.isArray(data?.models) ? data.models : [];
+      const excludedRegex = /(embedding|imagen|aqa|tts|veo|robotics|computer-use|image-generation|live)/i;
+
+      const validNames = rawModels
+        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => String(m.name || '').replace(/^models\//i, '').trim())
+        .filter(name => name && name.toLowerCase().includes('gemini') && !excludedRegex.test(name));
+
+      const unique = Array.from(new Set(validNames));
+      unique.sort((a, b) => scoreGeminiModel(b) - scoreGeminiModel(a));
+
+      if (unique.length === 0) {
+        throw new Error('Không tìm thấy model Gemini nào hỗ trợ generateContent cho API Key này.');
+      }
+      return unique;
+    }
+
+    async function handleDetectModels() {
+      const keyInput = document.getElementById('settings-api-key');
+      const statusEl = document.getElementById('settings-model-status');
+      const apiKey = (keyInput ? keyInput.value.trim() : '') || aiConfig.apiKey;
+      const defaultHtml = '<span>🔍</span> Tự dò model khả dụng';
+
+      if (!apiKey) {
+        showToast('Hãy dán Gemini API Key vào ô phía trên trước khi dò model.', 'warning');
+        if (keyInput) keyInput.focus();
+        return;
+      }
+
+      setButtonLoading('btn-detect-models', true, 'Đang dò...', defaultHtml);
+      if (statusEl) statusEl.textContent = 'Đang kết nối Google AI để kiểm tra danh sách model...';
+
+      try {
+        const models = await discoverAvailableGeminiModels(apiKey);
+        const bestModel = models[0];
+        aiConfig.apiKey = apiKey;
+        aiConfig.availableModels = models;
+        aiConfig.model = bestModel;
+        saveAiSettings();
+
+        populateModelSelect(models, bestModel);
+        if (statusEl) {
+          statusEl.textContent = `✅ Tìm thấy ${models.length} model khả dụng, đã chọn: ${bestModel}`;
+        }
+        showToast(`Tìm thấy ${models.length} model! Đã chọn ${bestModel}.`, 'success');
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `⚠️ ${err.message}`;
+        showToast(err.message || 'Không thể dò model.', 'warning');
+      } finally {
+        setButtonLoading('btn-detect-models', false, '', defaultHtml);
+      }
+    }
+
+    async function callGeminiStructured(promptText, isRetry = false) {
       const hasProxy = Boolean(aiConfig.proxyUrl);
       const hasKey = Boolean(aiConfig.apiKey);
 
@@ -2204,6 +2402,7 @@
         throw new Error('Vui lòng nhập Gemini API Key hoặc Proxy URL trong Cài đặt AI (⚙️).');
       }
 
+      const activeModel = (aiConfig.model || 'gemini-flash-latest').replace(/^models\//i, '');
       const payload = {
         contents: [{ role: 'user', parts: [{ text: promptText }] }],
         generationConfig: {
@@ -2214,7 +2413,7 @@
 
       const url = hasProxy
         ? aiConfig.proxyUrl
-        : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
+        : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
 
       const res = await fetch(url, {
         method: 'POST',
@@ -2224,7 +2423,25 @@
 
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
-        throw new Error(`Lỗi kết nối AI (${res.status}): ${errText.slice(0, 120) || 'Kiểm tra lại API Key / Proxy'}`);
+
+        // Auto-fallback on 404 (deprecated/unavailable model) when using direct API key
+        if (!hasProxy && res.status === 404 && !isRetry) {
+          try {
+            const discovered = await discoverAvailableGeminiModels(aiConfig.apiKey);
+            const fallbackModel = discovered.find(m => m !== activeModel) || discovered[0];
+            if (fallbackModel) {
+              aiConfig.availableModels = discovered;
+              aiConfig.model = fallbackModel;
+              saveAiSettings();
+              showToast(`🔄 Model "${activeModel}" không khả dụng (404). Đã tự chuyển sang "${fallbackModel}" và thử lại...`, 'info');
+              return await callGeminiStructured(promptText, true);
+            }
+          } catch (_) {
+            // Fall through to original error message if discovery fails
+          }
+        }
+
+        throw new Error(`Lỗi kết nối AI (${res.status}): ${errText.slice(0, 120) || 'Kiểm tra lại API Key / Model'}`);
       }
 
       const data = await res.json();
