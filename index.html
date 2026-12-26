@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TimeBox Studio AI — Quản lý thời gian thông minh</title>
+  <title>TimeBox Studio — Quản lý thời gian thông minh</title>
 
   <!-- PWA / Mobile App Meta Tags -->
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="TimeBox AI" />
+  <meta name="apple-mobile-web-app-title" content="TimeBox" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Crect x='14' y='16' width='36' height='34' rx='6' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cline x1='24' y1='11' x2='24' y2='20' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='40' y1='11' x2='40' y2='20' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M24 34l5 5 11-11' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS via CDN -->
@@ -176,9 +176,6 @@
     html[data-theme="fresh"] .ring-brand-500 {
       --tw-ring-color: #16A34A !important;
     }
-    html[data-theme="fresh"] #btn-ai-parse {
-      background-image: linear-gradient(to right, #16A34A, #F97316) !important;
-    }
     html[data-theme="fresh"] #btn-start-current {
       background-color: rgba(249, 115, 22, 0.25) !important;
       border-color: rgba(251, 146, 60, 0.55) !important;
@@ -305,9 +302,6 @@
     html[data-theme="pink"] .ring-brand-500 {
       --tw-ring-color: #EC4899 !important;
     }
-    html[data-theme="pink"] #btn-ai-parse {
-      background-image: linear-gradient(to right, #EC4899, #F43F5E) !important;
-    }
     html[data-theme="pink"] #timer-card {
       background: linear-gradient(135deg, #831843 0%, #BE185D 100%) !important;
       border-color: #9D174D !important;
@@ -365,9 +359,6 @@
     }
     html[data-theme="crimson"] .ring-brand-500 {
       --tw-ring-color: #DC2626 !important;
-    }
-    html[data-theme="crimson"] #btn-ai-parse {
-      background-image: linear-gradient(to right, #DC2626, #991B1B) !important;
     }
     html[data-theme="crimson"] #timer-card {
       background: linear-gradient(135deg, #140709 0%, #450A0A 100%) !important;
@@ -518,53 +509,85 @@
     </div>
   </div>
 
-  <!-- AI & Security Settings Modal -->
-  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 fade-in">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <span>⚙️</span> Cài đặt AI (Bảo mật)
-        </h3>
-        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">✕</button>
-      </div>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
-        Key được lưu cục bộ trên trình duyệt này (<strong>không</strong> xuất ra file sao lưu <code>.json</code> và không nhúng trong mã nguồn GitHub Pages).
-      </p>
-      <form id="settings-form" class="space-y-4">
+  <!-- Auto-Backup & Restore Center Modal -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 max-w-lg w-full max-h-[90vh] flex flex-col fade-in">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Gemini API Key (BYOK)</label>
-          <input type="password" id="settings-api-key" placeholder="AIzaSy..." autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          <p class="text-[11px] text-slate-400 mt-1">Lấy miễn phí tại Google AI Studio (aistudio.google.com/apikey).</p>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>💾</span> Trung tâm Sao lưu &amp; Khôi phục
+          </h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Lưu trữ 2 lớp an toàn: localStorage + IndexedDB (tối đa 20 mốc)</p>
         </div>
+        <button type="button" onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-5 flex-1">
+        <!-- Auto-Backup Toggle -->
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+          <div>
+            <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Tự động sao lưu trong app</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Tự chụp bản lưu ngầm sau khi sửa, trước thao tác lớn &amp; khi rời app</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+            <input type="checkbox" id="toggle-auto-backup" onchange="toggleAutoBackupSetting(this.checked)" class="sr-only peer" checked />
+            <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+          </label>
+        </div>
+
+        <!-- Status Summary Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+            <div id="backup-stat-last" class="text-xs font-bold text-slate-900 dark:text-white">--:--</div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Sao lưu gần nhất</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+            <div id="backup-stat-days" class="text-xs font-bold text-brand-600 dark:text-brand-400">0 ngày</div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Lịch đã lưu</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+            <div id="backup-stat-tpls" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">0 mẫu</div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Mẫu cá nhân</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+            <div id="backup-stat-persist" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Đang kiểm tra</div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Bộ nhớ bền vững</div>
+          </div>
+        </div>
+
+        <!-- Manual Snapshot Button -->
+        <button type="button" onclick="createManualSnapshot()" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+          <span>⚡</span> Tạo bản sao lưu ngay
+        </button>
+
+        <!-- Rolling Snapshots History -->
         <div>
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Model Gemini</label>
-            <button type="button" id="btn-detect-models" onclick="handleDetectModels()" class="px-2.5 py-1 rounded-lg bg-violet-100 dark:bg-violet-950/60 hover:bg-violet-200 dark:hover:bg-violet-900/70 text-violet-700 dark:text-violet-300 text-[11px] font-bold transition flex items-center gap-1">
-              <span>🔍</span> Tự dò model khả dụng
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lịch sử các bản sao lưu tự động</h4>
+            <span id="backup-count-badge" class="text-[11px] font-semibold text-slate-400">0 / 20 bản</span>
+          </div>
+          <div id="backup-history-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- External File Backup Section -->
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sao lưu ra file ngoài (.json)</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportBackupJson()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold transition flex items-center justify-center gap-1.5">
+              <span>⬇️</span> Xuất file .json
+            </button>
+            <button type="button" onclick="triggerImportJson()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold transition flex items-center justify-center gap-1.5">
+              <span>📂</span> Nhập file .json
             </button>
           </div>
-          <select id="settings-model-select" onchange="onModelSelectChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-            <option value="gemini-flash-latest">gemini-flash-latest (Mặc định - Tự trỏ bản Flash mới)</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-            <option value="__custom__">✏️ Tự nhập tên model khác...</option>
-          </select>
-          <input type="text" id="settings-model-custom" placeholder="VD: gemini-3-flash-preview" class="hidden mt-2 w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          <p id="settings-model-status" class="text-[11px] text-slate-400 mt-1">Nếu gặp lỗi 404, app sẽ tự động dò và chuyển sang model Flash khả dụng.</p>
+          <label class="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer pt-1">
+            <span>Nhắc xuất file .json định kỳ mỗi 7 ngày</span>
+            <input type="checkbox" id="toggle-remind-export" onchange="toggleRemindExportSetting(this.checked)" class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-brand-600 focus:ring-brand-500 cursor-pointer" checked />
+          </label>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Hoặc AI Proxy URL (khuyên dùng cho web công khai)</label>
-          <input type="url" id="settings-proxy-url" placeholder="https://your-worker.workers.dev/gemini" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          <p class="text-[11px] text-slate-400 mt-1">Nếu nhập Proxy URL, app sẽ gửi prompt qua server của bạn để giấu API Key hoàn toàn.</p>
-        </div>
-        <div class="flex justify-between items-center pt-2">
-          <button type="button" onclick="clearAiSettings()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">Xóa Key đã lưu</button>
-          <div class="flex gap-2">
-            <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Đóng</button>
-            <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium bg-brand-600 text-white hover:bg-brand-700 transition">Lưu cài đặt</button>
-          </div>
-        </div>
-      </form>
+      </div>
     </div>
   </div>
 
@@ -577,10 +600,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg>
         </div>
         <div>
-          <div class="flex items-center gap-1.5">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">TimeBox Studio</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300">AI</span>
-          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">TimeBox Studio</h1>
           <p id="current-date-label" class="text-xs text-slate-500 dark:text-slate-400 font-medium"></p>
         </div>
       </div>
@@ -599,10 +619,6 @@
 
       <!-- Utility Actions -->
       <div class="flex items-center gap-1.5 order-2 sm:order-3">
-        <button type="button" onclick="openSettingsModal()" title="Cài đặt AI API Key / Proxy" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition flex items-center gap-1">
-          <span>⚙️</span>
-          <span class="hidden xl:inline">AI Key</span>
-        </button>
         <button type="button" onclick="copyScheduleText()" title="Sao chép lịch trình dạng văn bản" class="p-2 sm:px-2.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
           <span class="hidden lg:inline">Copy</span>
@@ -611,11 +627,10 @@
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
           <span class="hidden lg:inline">.txt</span>
         </button>
-        <button type="button" onclick="exportBackupJson()" title="Sao lưu toàn bộ dữ liệu (.json)" class="p-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-          💾
-        </button>
-        <button type="button" onclick="triggerImportJson()" title="Khôi phục dữ liệu từ file (.json)" class="p-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-          📂
+        <button type="button" id="btn-backup-center" onclick="openBackupModal()" title="Trung tâm Tự động sao lưu & Khôi phục" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+          <span id="backup-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0"></span>
+          <span>💾</span>
+          <span id="backup-last-time-header" class="hidden lg:inline tabular-nums">Sao lưu</span>
         </button>
         <button type="button" onclick="confirmResetDay()" title="Xóa lịch ngày hiện tại" class="p-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
@@ -764,11 +779,11 @@
         <div id="tpl-list-custom" class="hidden space-y-2"></div>
       </section>
 
-      <!-- 2. Brain Dump + Slash Quick Split + AI Parser -->
+      <!-- 2. Brain Dump + Slash Quick Split (/) -->
       <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
           <span class="w-6 h-6 rounded-lg bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xs">2</span>
-          Nhập nhanh công việc (dấu <code>/</code> & AI)
+          Nhập nhanh công việc (dấu <code>/</code>)
         </h2>
 
         <form id="task-form" class="space-y-3">
@@ -825,17 +840,12 @@
             </label>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="submit" class="py-2.5 px-3 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold hover:bg-slate-800 dark:hover:bg-white transition">
-              + Thêm / Tách nhanh (/)
-            </button>
-            <button type="button" id="btn-ai-parse" onclick="handleAiSmartParse()" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
-              <span>✨</span> AI Phân tích & Chia giờ
-            </button>
-          </div>
+          <button type="submit" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold hover:bg-slate-800 dark:hover:bg-white transition">
+            + Thêm / Tách nhanh (/)
+          </button>
         </form>
 
-        <!-- Auto-Box & AI Optimize -->
+        <!-- Smart Auto-Box -->
         <div class="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 space-y-3">
           <div class="grid grid-cols-3 gap-2">
             <div>
@@ -852,19 +862,14 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="autoBoxSchedule()" class="py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
-              <span>⚡</span> Auto-Box
-            </button>
-            <button type="button" id="btn-ai-optimize" onclick="handleAiOptimizeSchedule()" class="py-2.5 px-3 rounded-xl bg-violet-100 dark:bg-violet-950/60 hover:bg-violet-200 dark:hover:bg-violet-900/70 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 text-xs font-bold transition flex items-center justify-center gap-1.5">
-              <span>✨</span> AI Tối ưu lịch
-            </button>
-          </div>
+          <button type="button" onclick="autoBoxSchedule()" class="w-full py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+            <span>⚡</span> Tự động xếp lịch (Auto-Box)
+          </button>
           <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center">Auto-Box giữ nguyên giờ nghỉ cố định (ăn trưa/tối) & chèn đệm hợp lý.</p>
         </div>
       </section>
 
-      <!-- 3. Daily Stats & AI Coach -->
+      <!-- 3. Daily Stats -->
       <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex items-center justify-between gap-2 mb-4">
           <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -911,12 +916,6 @@
               <div class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Nghỉ & Đệm</div>
             </div>
           </div>
-
-          <button type="button" id="btn-ai-coach" onclick="handleAiDailyReview()" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-violet-50 dark:hover:bg-violet-950/40 text-slate-800 dark:text-slate-200 hover:text-violet-700 dark:hover:text-violet-300 border border-slate-200 dark:border-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
-            <span>✨</span> AI Nhận xét ngày hôm nay
-          </button>
-
-          <div id="ai-coach-box" class="hidden p-3.5 rounded-xl bg-violet-50/70 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800/60 text-xs text-slate-700 dark:text-slate-200 space-y-2 fade-in"></div>
         </div>
       </section>
 
@@ -1022,15 +1021,6 @@
           </div>
         </div>
 
-        <!-- AI Optimization Explanation Banner -->
-        <div id="ai-insight-banner" class="hidden mb-4 p-3.5 rounded-xl bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800/60 flex items-start justify-between gap-3 fade-in">
-          <div class="text-xs text-violet-900 dark:text-violet-200 leading-relaxed">
-            <span class="font-bold">✨ Lý do AI sắp xếp:</span>
-            <span id="ai-insight-text"></span>
-          </div>
-          <button type="button" onclick="dismissAiInsight()" class="text-violet-500 hover:text-violet-700 dark:hover:text-violet-300 text-xs font-bold px-1">✕</button>
-        </div>
-
         <!-- Timeline List -->
         <div id="timeline-list" class="space-y-3 flex-1"></div>
 
@@ -1049,7 +1039,7 @@
   </main>
 
   <footer class="py-4 text-center text-xs text-slate-400 dark:text-slate-500 border-t border-slate-200/60 dark:border-slate-800/60">
-    TimeBox Studio AI • Lưu tự động đa ngày trên trình duyệt • Nhạc nền Offline Web Audio API
+    TimeBox Studio • Lưu tự động đa ngày trên trình duyệt • Nhạc nền Offline Web Audio API
   </footer>
 
   <script>
@@ -1057,22 +1047,32 @@
     // 1. CONSTANTS & STORAGE ARCHITECTURE
     // =========================================================================
     const STORAGE_KEY = 'timebox_studio_pro_v2';
-    const AI_SETTINGS_KEY = 'timebox_studio_ai_secrets_v1';
-    const DEFAULT_TITLE = 'TimeBox Studio AI — Quản lý thời gian thông minh';
+    const DEFAULT_TITLE = 'TimeBox Studio — Quản lý thời gian thông minh';
+    const BACKUP_DB_NAME = 'TimeBoxAutoBackupDB';
+    const BACKUP_STORE_NAME = 'snapshots';
+    const MAX_AUTO_SNAPSHOTS = 20;
+    const AUTO_BACKUP_DEBOUNCE_MS = 3000;
+    const AUTO_BACKUP_MIN_INTERVAL_MS = 60000;
 
     let store = {
       days: {}, // { 'YYYY-MM-DD': { dayStart, dayEnd, bufferDuration, tasks: [] } }
       customTemplates: [], // { id, name, desc, dayStart, dayEnd, bufferDuration, tasks: [] }
       theme: 'light',
       ambientSound: 'none',
-      ambientVolume: 45
+      ambientVolume: 45,
+      autoBackupEnabled: true,
+      remindExport7Days: true,
+      lastExternalExportAt: null
     };
 
-    let aiConfig = {
-      apiKey: '',
-      proxyUrl: '',
-      model: 'gemini-flash-latest',
-      availableModels: []
+    // Auto-Backup runtime state
+    let backupState = {
+      dbPromise: null,
+      debounceTimer: null,
+      lastSnapshotAt: 0,
+      lastSavedHash: '',
+      isDirty: false,
+      persistentStatus: 'Chưa rõ'
     };
 
     let currentDateKey = getTodayKey();
@@ -1165,10 +1165,28 @@
     // =========================================================================
     // 2. INITIALIZATION & PERSISTENCE
     // =========================================================================
-    function init() {
-      loadStore();
-      loadAiSettings();
+    async function init() {
+      const loadedFromLocal = loadStore();
+
+      // Auto-recover from IndexedDB if localStorage was empty or corrupted
+      if (!loadedFromLocal) {
+        const latest = await getLatestSnapshotFromDB().catch(() => null);
+        if (latest && latest.data && latest.data.days && Object.keys(latest.data.days).length > 0) {
+          store = { ...store, ...latest.data };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (_) {}
+          backupState.lastSnapshotAt = latest.createdAt || Date.now();
+          showToast('🔄 Đã tự động khôi phục dữ liệu từ bản sao lưu IndexedDB mới nhất!', 'success');
+        }
+      } else {
+        const latest = await getLatestSnapshotFromDB().catch(() => null);
+        if (latest && latest.createdAt) {
+          backupState.lastSnapshotAt = latest.createdAt;
+        }
+      }
+
       applyTheme(store.theme);
+      updateBackupHeaderIndicator();
+      initPersistentStorage();
 
       const volInput = document.getElementById('audio-volume');
       if (volInput) volInput.value = store.ambientVolume ?? 45;
@@ -1188,6 +1206,12 @@
       renderCustomTemplates();
       renderAll();
       bindEvents();
+      checkSevenDayExportReminder();
+
+      // Create initial baseline snapshot if IndexedDB has none yet
+      if (store.autoBackupEnabled && !backupState.lastSnapshotAt) {
+        saveSnapshotToDB('Tự động lưu', true);
+      }
 
       // Refresh live "Đang diễn ra" badge every 30s
       setInterval(() => {
@@ -1205,10 +1229,15 @@
           store = { ...store, ...parsed };
           if (!store.days || typeof store.days !== 'object') store.days = {};
           if (!Array.isArray(store.customTemplates)) store.customTemplates = [];
+          if (typeof store.autoBackupEnabled !== 'boolean') store.autoBackupEnabled = true;
+          if (typeof store.remindExport7Days !== 'boolean') store.remindExport7Days = true;
+          backupState.lastSavedHash = JSON.stringify(store);
+          return Object.keys(store.days).length > 0 || store.customTemplates.length > 0;
         }
       } catch (err) {
         console.error('Lỗi đọc localStorage:', err);
       }
+      return false;
     }
 
     function saveStore() {
@@ -1217,25 +1246,7 @@
       } catch (err) {
         console.error('Lỗi lưu localStorage:', err);
       }
-    }
-
-    function loadAiSettings() {
-      try {
-        const raw = localStorage.getItem(AI_SETTINGS_KEY);
-        if (raw) {
-          aiConfig = { ...aiConfig, ...JSON.parse(raw) };
-        }
-      } catch (err) {
-        console.error('Lỗi đọc AI settings:', err);
-      }
-    }
-
-    function saveAiSettings() {
-      try {
-        localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(aiConfig));
-      } catch (err) {
-        console.error('Lỗi lưu AI settings:', err);
-      }
+      scheduleAutoBackup();
     }
 
     function bindEvents() {
@@ -1243,7 +1254,6 @@
       document.getElementById('edit-form').addEventListener('submit', handleSaveEdit);
       document.getElementById('template-form').addEventListener('submit', handleSaveCustomTemplate);
       document.getElementById('merge-form').addEventListener('submit', handleConfirmMerge);
-      document.getElementById('settings-form').addEventListener('submit', handleSaveSettings);
 
       document.getElementById('date-picker').addEventListener('change', (e) => {
         if (e.target.value) switchDate(e.target.value);
@@ -1271,6 +1281,322 @@
           menu.classList.add('hidden');
         }
       });
+
+      // Auto-snapshot when user hides tab or leaves mobile app
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && store.autoBackupEnabled && backupState.isDirty) {
+          saveSnapshotToDB('Khi rời ứng dụng', true);
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        if (store.autoBackupEnabled && backupState.isDirty) {
+          saveSnapshotToDB('Khi rời ứng dụng', true);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 2B. AUTO-BACKUP ENGINE (INDEXEDDB + PERSISTENT STORAGE + ROLLING SNAPSHOTS)
+    // =========================================================================
+    function openBackupDB() {
+      if (backupState.dbPromise) return backupState.dbPromise;
+      backupState.dbPromise = new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('Trình duyệt không hỗ trợ IndexedDB'));
+          return;
+        }
+        const req = indexedDB.open(BACKUP_DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(BACKUP_STORE_NAME)) {
+            db.createObjectStore(BACKUP_STORE_NAME, { keyPath: 'id', autoIncrement: true });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return backupState.dbPromise;
+    }
+
+    async function initPersistentStorage() {
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          const already = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+          const granted = already || await navigator.storage.persist();
+          backupState.persistentStatus = granted ? 'Đã bảo vệ' : 'Tiêu chuẩn';
+        } else {
+          backupState.persistentStatus = 'Tiêu chuẩn';
+        }
+      } catch (_) {
+        backupState.persistentStatus = 'Tiêu chuẩn';
+      }
+      const el = document.getElementById('backup-stat-persist');
+      if (el) el.textContent = backupState.persistentStatus;
+    }
+
+    function countStoreStats(dataObj) {
+      const daysObj = (dataObj && dataObj.days) || {};
+      const dayKeys = Object.keys(daysObj).filter(k => Array.isArray(daysObj[k]?.tasks) && daysObj[k].tasks.length > 0);
+      let taskCount = 0;
+      dayKeys.forEach(k => { taskCount += daysObj[k].tasks.length; });
+      const tplCount = Array.isArray(dataObj?.customTemplates) ? dataObj.customTemplates.length : 0;
+      return { dayCount: dayKeys.length, taskCount, tplCount };
+    }
+
+    function scheduleAutoBackup() {
+      backupState.isDirty = true;
+      if (!store.autoBackupEnabled) return;
+      clearTimeout(backupState.debounceTimer);
+      backupState.debounceTimer = setTimeout(() => {
+        const now = Date.now();
+        if (now - backupState.lastSnapshotAt >= AUTO_BACKUP_MIN_INTERVAL_MS) {
+          saveSnapshotToDB('Tự động lưu', false);
+        }
+      }, AUTO_BACKUP_DEBOUNCE_MS);
+    }
+
+    async function saveSnapshotToDB(reason = 'Tự động lưu', force = false) {
+      try {
+        const serialized = JSON.stringify(store);
+        if (!force && serialized === backupState.lastSavedHash && backupState.lastSnapshotAt > 0) {
+          backupState.isDirty = false;
+          return false;
+        }
+        const db = await openBackupDB();
+        const stats = countStoreStats(store);
+        const snapshot = {
+          createdAt: Date.now(),
+          reason,
+          dayCount: stats.dayCount,
+          taskCount: stats.taskCount,
+          tplCount: stats.tplCount,
+          data: JSON.parse(serialized)
+        };
+
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(BACKUP_STORE_NAME, 'readwrite');
+          tx.objectStore(BACKUP_STORE_NAME).add(snapshot);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+
+        await pruneOldSnapshots(db);
+        backupState.lastSnapshotAt = snapshot.createdAt;
+        backupState.lastSavedHash = serialized;
+        backupState.isDirty = false;
+        updateBackupHeaderIndicator();
+
+        const modal = document.getElementById('backup-modal');
+        if (modal && !modal.classList.contains('hidden')) {
+          renderBackupModalContent();
+        }
+        return true;
+      } catch (err) {
+        console.warn('Không thể ghi snapshot IndexedDB:', err);
+        return false;
+      }
+    }
+
+    async function pruneOldSnapshots(db) {
+      const all = await getAllSnapshotsFromDB();
+      if (all.length <= MAX_AUTO_SNAPSHOTS) return;
+      const toDelete = all.slice(MAX_AUTO_SNAPSHOTS);
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(BACKUP_STORE_NAME, 'readwrite');
+        const os = tx.objectStore(BACKUP_STORE_NAME);
+        toDelete.forEach(item => os.delete(item.id));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getAllSnapshotsFromDB() {
+      const db = await openBackupDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(BACKUP_STORE_NAME, 'readonly');
+        const req = tx.objectStore(BACKUP_STORE_NAME).getAll();
+        req.onsuccess = () => {
+          const list = Array.isArray(req.result) ? req.result : [];
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          resolve(list);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getLatestSnapshotFromDB() {
+      const list = await getAllSnapshotsFromDB();
+      return list.length > 0 ? list[0] : null;
+    }
+
+    function formatShortTime(ts) {
+      if (!ts) return '--:--';
+      const d = new Date(ts);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function formatFullDateTime(ts) {
+      if (!ts) return '--';
+      const d = new Date(ts);
+      const day = String(d.getDate()).padStart(2, '0');
+      const mon = String(d.getMonth() + 1).padStart(2, '0');
+      return `${day}/${mon} lúc ${formatShortTime(ts)}`;
+    }
+
+    function updateBackupHeaderIndicator() {
+      const dot = document.getElementById('backup-status-dot');
+      const label = document.getElementById('backup-last-time-header');
+      if (dot) {
+        dot.className = store.autoBackupEnabled
+          ? 'w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0'
+          : 'w-2 h-2 rounded-full bg-slate-400 flex-shrink-0';
+      }
+      if (label) {
+        label.textContent = backupState.lastSnapshotAt ? formatShortTime(backupState.lastSnapshotAt) : 'Sao lưu';
+      }
+    }
+
+    function openBackupModal() {
+      const modal = document.getElementById('backup-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderBackupModalContent();
+    }
+
+    function closeBackupModal() {
+      const modal = document.getElementById('backup-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleAutoBackupSetting(enabled) {
+      store.autoBackupEnabled = Boolean(enabled);
+      saveStore();
+      updateBackupHeaderIndicator();
+      showToast(store.autoBackupEnabled ? 'Đã bật Tự động sao lưu trong app.' : 'Đã tạm tắt Tự động sao lưu.', 'info');
+    }
+
+    function toggleRemindExportSetting(enabled) {
+      store.remindExport7Days = Boolean(enabled);
+      saveStore();
+    }
+
+    async function createManualSnapshot() {
+      const ok = await saveSnapshotToDB('Thủ công', true);
+      if (ok) {
+        showToast('⚡ Đã tạo bản sao lưu thủ công thành công!', 'success');
+      } else {
+        showToast('Không thể tạo bản sao lưu trên trình duyệt này.', 'warning');
+      }
+    }
+
+    async function renderBackupModalContent() {
+      const toggleAuto = document.getElementById('toggle-auto-backup');
+      const toggleRemind = document.getElementById('toggle-remind-export');
+      if (toggleAuto) toggleAuto.checked = Boolean(store.autoBackupEnabled);
+      if (toggleRemind) toggleRemind.checked = Boolean(store.remindExport7Days);
+
+      const stats = countStoreStats(store);
+      document.getElementById('backup-stat-last').textContent = formatShortTime(backupState.lastSnapshotAt);
+      document.getElementById('backup-stat-days').textContent = `${stats.dayCount} ngày`;
+      document.getElementById('backup-stat-tpls').textContent = `${stats.tplCount} mẫu`;
+      document.getElementById('backup-stat-persist').textContent = backupState.persistentStatus;
+
+      const listEl = document.getElementById('backup-history-list');
+      const badgeEl = document.getElementById('backup-count-badge');
+      if (!listEl) return;
+
+      try {
+        const snapshots = await getAllSnapshotsFromDB();
+        if (badgeEl) badgeEl.textContent = `${snapshots.length} / ${MAX_AUTO_SNAPSHOTS} bản`;
+
+        if (snapshots.length === 0) {
+          listEl.innerHTML =
+            '<div class="p-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-500 dark:text-slate-400">' +
+              'Chưa có bản sao lưu tự động nào. Bấm <strong>⚡ Tạo bản sao lưu ngay</strong> phía trên.' +
+            '</div>';
+          return;
+        }
+
+        listEl.innerHTML = '';
+        snapshots.forEach(snap => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between gap-2';
+          row.innerHTML =
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex items-center gap-1.5 flex-wrap">' +
+                '<span class="text-xs font-bold text-slate-900 dark:text-white tabular-nums">' + formatFullDateTime(snap.createdAt) + '</span>' +
+                '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300">' + escapeHtml(snap.reason || 'Tự động lưu') + '</span>' +
+              '</div>' +
+              '<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">' +
+                (snap.dayCount || 0) + ' ngày • ' + (snap.taskCount || 0) + ' hộp việc • ' + (snap.tplCount || 0) + ' mẫu' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5 flex-shrink-0">' +
+              '<button type="button" onclick="confirmRestoreSnapshot(' + snap.id + ')" class="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition">Khôi phục</button>' +
+              '<button type="button" onclick="downloadSnapshotJson(' + snap.id + ')" title="Tải file .json của mốc này" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-semibold transition">Tải .json</button>' +
+            '</div>';
+          listEl.appendChild(row);
+        });
+      } catch (_) {
+        listEl.innerHTML = '<div class="text-xs text-rose-500 p-3">Không thể đọc lịch sử sao lưu trên trình duyệt này.</div>';
+      }
+    }
+
+    async function confirmRestoreSnapshot(snapshotId) {
+      const list = await getAllSnapshotsFromDB().catch(() => []);
+      const target = list.find(s => s.id === snapshotId);
+      if (!target || !target.data) return;
+
+      showConfirm(
+        'Khôi phục bản sao lưu',
+        `Khôi phục dữ liệu về mốc ${formatFullDateTime(target.createdAt)} (${target.dayCount || 0} ngày, ${target.taskCount || 0} hộp)? App sẽ tự tạo 1 điểm an toàn cho dữ liệu hiện tại trước khi khôi phục.`,
+        async () => {
+          await saveSnapshotToDB('Trước khi khôi phục', true);
+          store = { ...store, ...target.data };
+          saveStore();
+          applyTheme(store.theme);
+          syncDateUI();
+          recalculateTimes();
+          renderCustomTemplates();
+          preloadTimerIfIdle();
+          renderAll();
+          closeBackupModal();
+          showToast('🔄 Đã khôi phục dữ liệu thành công!', 'success');
+        }
+      );
+    }
+
+    async function downloadSnapshotJson(snapshotId) {
+      const list = await getAllSnapshotsFromDB().catch(() => []);
+      const target = list.find(s => s.id === snapshotId);
+      if (!target || !target.data) return;
+
+      const backup = {
+        exportedAt: new Date(target.createdAt).toISOString(),
+        reason: target.reason,
+        version: 2,
+        data: target.data
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
+      const stamp = new Date(target.createdAt).toISOString().slice(0, 16).replace('T', '_').replace(':', '-');
+      downloadBlob(blob, `timebox-snapshot-${stamp}.json`);
+      showToast('Đã tải xuống file .json của bản sao lưu!', 'success');
+    }
+
+    function checkSevenDayExportReminder() {
+      if (!store.remindExport7Days) return;
+      const stats = countStoreStats(store);
+      if (stats.dayCount === 0) return;
+      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+      const last = store.lastExternalExportAt;
+      if (last && Date.now() - last > sevenDaysMs) {
+        setTimeout(() => {
+          showToast('💾 Đã hơn 7 ngày bạn chưa xuất file .json dự phòng ngoài. Bấm 💾 trên thanh tiêu đề để tải nhé!', 'info');
+        }, 2500);
+      }
     }
 
     // =========================================================================
@@ -1316,8 +1642,6 @@
       currentDateKey = newDateKey;
       ensureDaySchedule(currentDateKey);
       toggleMergeMode(false);
-      dismissAiInsight();
-      document.getElementById('ai-coach-box').classList.add('hidden');
       syncDateUI();
       recalculateTimes();
       preloadTimerIfIdle();
@@ -1447,7 +1771,7 @@
     }
 
     // =========================================================================
-    // 5. THEME & AI SETTINGS
+    // 5. THEME
     // =========================================================================
     const THEME_META = {
       classic: { name: 'Cổ điển', dot: '#8C5A3C', dark: false, metaColor: '#F4EFE6' },
@@ -1511,116 +1835,6 @@
       });
     }
 
-    function openSettingsModal() {
-      document.getElementById('settings-api-key').value = aiConfig.apiKey || '';
-      document.getElementById('settings-proxy-url').value = aiConfig.proxyUrl || '';
-      populateModelSelect(aiConfig.availableModels || [], aiConfig.model || 'gemini-flash-latest');
-      const statusEl = document.getElementById('settings-model-status');
-      if (statusEl) {
-        statusEl.textContent = aiConfig.availableModels && aiConfig.availableModels.length > 0
-          ? `Đang dùng: ${aiConfig.model || 'gemini-flash-latest'} (${aiConfig.availableModels.length} model đã dò).`
-          : 'Nếu gặp lỗi 404, app sẽ tự động dò và chuyển sang model Flash khả dụng.';
-      }
-      const modal = document.getElementById('settings-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeSettingsModal() {
-      const modal = document.getElementById('settings-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function onModelSelectChange() {
-      const selectEl = document.getElementById('settings-model-select');
-      const customEl = document.getElementById('settings-model-custom');
-      if (!selectEl || !customEl) return;
-      if (selectEl.value === '__custom__') {
-        customEl.classList.remove('hidden');
-        customEl.focus();
-      } else {
-        customEl.classList.add('hidden');
-      }
-    }
-
-    function populateModelSelect(modelsList, selectedModel) {
-      const selectEl = document.getElementById('settings-model-select');
-      const customEl = document.getElementById('settings-model-custom');
-      if (!selectEl || !customEl) return;
-
-      const defaults = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
-      const merged = [];
-      const seen = new Set();
-
-      const addUnique = (m) => {
-        if (m && !seen.has(m)) {
-          seen.add(m);
-          merged.push(m);
-        }
-      };
-
-      (modelsList || []).forEach(addUnique);
-      defaults.forEach(addUnique);
-
-      selectEl.innerHTML = '';
-      merged.forEach((m, idx) => {
-        const opt = document.createElement('option');
-        opt.value = m;
-        let label = m;
-        if (modelsList && modelsList.length > 0 && idx === 0) {
-          label = `${m} (Khuyên dùng - Flash mới nhất)`;
-        } else if (m === 'gemini-flash-latest') {
-          label = `${m} (Mặc định)`;
-        }
-        opt.textContent = label;
-        selectEl.appendChild(opt);
-      });
-
-      const customOpt = document.createElement('option');
-      customOpt.value = '__custom__';
-      customOpt.textContent = '✏️ Tự nhập tên model khác...';
-      selectEl.appendChild(customOpt);
-
-      const target = selectedModel || 'gemini-flash-latest';
-      if (seen.has(target)) {
-        selectEl.value = target;
-        customEl.value = '';
-        customEl.classList.add('hidden');
-      } else {
-        selectEl.value = '__custom__';
-        customEl.value = target;
-        customEl.classList.remove('hidden');
-      }
-    }
-
-    function handleSaveSettings(e) {
-      e.preventDefault();
-      const selectEl = document.getElementById('settings-model-select');
-      const customEl = document.getElementById('settings-model-custom');
-      const chosenModel = selectEl && selectEl.value === '__custom__'
-        ? (customEl.value.trim() || 'gemini-flash-latest')
-        : (selectEl ? selectEl.value : 'gemini-flash-latest');
-
-      aiConfig.apiKey = document.getElementById('settings-api-key').value.trim();
-      aiConfig.proxyUrl = document.getElementById('settings-proxy-url').value.trim();
-      aiConfig.model = chosenModel.replace(/^models\//i, '');
-      saveAiSettings();
-      closeSettingsModal();
-      showToast(`Đã lưu cài đặt AI (Model: ${aiConfig.model})!`, 'success');
-    }
-
-    function clearAiSettings() {
-      aiConfig = { apiKey: '', proxyUrl: '', model: 'gemini-flash-latest', availableModels: [] };
-      saveAiSettings();
-      document.getElementById('settings-api-key').value = '';
-      document.getElementById('settings-proxy-url').value = '';
-      populateModelSelect([], 'gemini-flash-latest');
-      const statusEl = document.getElementById('settings-model-status');
-      if (statusEl) statusEl.textContent = 'Đã đặt lại về mặc định (gemini-flash-latest).';
-      showToast('Đã xóa API Key và Proxy URL khỏi trình duyệt.', 'info');
-    }
-
     // =========================================================================
     // 6. TEMPLATES MANAGEMENT (BUILT-IN & CUSTOM)
     // =========================================================================
@@ -1681,6 +1895,9 @@
     function applyTemplateObject(tpl, notify = true) {
       const day = getCurrentDay();
       const prevTasks = JSON.parse(JSON.stringify(day.tasks));
+      if (prevTasks.length > 0 && store.autoBackupEnabled) {
+        saveSnapshotToDB('Trước khi áp dụng mẫu', true);
+      }
       day.dayStart = tpl.dayStart || '08:00';
       day.dayEnd = tpl.dayEnd || '22:00';
       day.bufferDuration = typeof tpl.bufferDuration === 'number' ? tpl.bufferDuration : 10;
@@ -1961,7 +2178,7 @@
     }
 
     // =========================================================================
-    // 8. TASK CRUD, EDIT MODAL & DRAG-AND-DROP
+    // 8. TASK CRUD, EDIT MODAL, OFFLINE SPLIT & DRAG-AND-DROP
     // =========================================================================
     function toggleTaskComplete(id) {
       const day = getCurrentDay();
@@ -1970,6 +2187,66 @@
       task.completed = !task.completed;
       saveStore();
       renderAll();
+    }
+
+    function splitTaskInHalf(id) {
+      const day = getCurrentDay();
+      const idx = day.tasks.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      const task = day.tasks[idx];
+      const total = Number(task.duration) || 0;
+
+      if (total < 20) {
+        showToast('Hộp này quá ngắn (dưới 20 phút) để chia đôi.', 'warning');
+        return;
+      }
+
+      const prevSnapshot = JSON.parse(JSON.stringify(day.tasks));
+      const firstHalf = Math.max(5, Math.floor((total / 2) / 5) * 5);
+      const secondHalf = Math.max(5, total - firstHalf);
+      const groupId = generateId();
+
+      const part1 = {
+        id: generateId(),
+        title: `${task.title} (Phần 1)`,
+        note: task.note || '',
+        duration: firstHalf,
+        priority: task.priority,
+        boxType: task.boxType,
+        isAutoBuffer: false,
+        completed: false,
+        splitGroupId: groupId,
+        splitParentTitle: task.title
+      };
+      const part2 = {
+        id: generateId(),
+        title: `${task.title} (Phần 2)`,
+        note: '',
+        duration: secondHalf,
+        priority: task.priority,
+        boxType: task.boxType,
+        isAutoBuffer: false,
+        completed: false,
+        splitGroupId: groupId,
+        splitParentTitle: task.title
+      };
+
+      day.tasks.splice(idx, 1, part1, part2);
+      if (timerState.taskId === id && timerState.dateKey === currentDateKey) {
+        clearTimer();
+      }
+
+      recalculateTimes();
+      saveStore();
+      preloadTimerIfIdle();
+      renderAll();
+
+      setUndo(`✂️ Đã chia đôi thành ${formatDurationVi(firstHalf)} + ${formatDurationVi(secondHalf)} (có thể bấm 🔗 Gộp lại).`, () => {
+        day.tasks = prevSnapshot;
+        recalculateTimes();
+        saveStore();
+        renderAll();
+      });
     }
 
     function deleteTask(id) {
@@ -2309,349 +2586,7 @@
     }
 
     // =========================================================================
-    // 10. GEMINI AI ENGINE (BYOK + PROXY + AUTO-DISCOVERY & 404 FALLBACK)
-    // =========================================================================
-    function scoreGeminiModel(modelName) {
-      const lower = modelName.toLowerCase();
-      let score = 0;
-      if (lower.includes('flash')) score += 1000;
-      if (lower.includes('flash-latest')) score += 250;
-      if (lower.includes('lite')) score -= 80;
-      if (lower.includes('pro')) score += 300;
-      if (lower.includes('exp') || lower.includes('preview')) score -= 20;
-
-      const verMatch = lower.match(/gemini-(\d+)(?:\.(\d+))?/);
-      if (verMatch) {
-        const major = parseInt(verMatch[1], 10) || 0;
-        const minor = parseInt(verMatch[2], 10) || 0;
-        score += major * 100 + minor * 10;
-      }
-      return score;
-    }
-
-    async function discoverAvailableGeminiModels(apiKey) {
-      const key = (apiKey || '').trim();
-      if (!key) throw new Error('Vui lòng nhập Gemini API Key trước khi dò model.');
-
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-      if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-        throw new Error(`Không thể lấy danh sách model (${res.status}): ${errText.slice(0, 100) || 'Kiểm tra lại API Key'}`);
-      }
-
-      const data = await res.json();
-      const rawModels = Array.isArray(data?.models) ? data.models : [];
-      const excludedRegex = /(embedding|imagen|aqa|tts|veo|robotics|computer-use|image-generation|live)/i;
-
-      const validNames = rawModels
-        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-        .map(m => String(m.name || '').replace(/^models\//i, '').trim())
-        .filter(name => name && name.toLowerCase().includes('gemini') && !excludedRegex.test(name));
-
-      const unique = Array.from(new Set(validNames));
-      unique.sort((a, b) => scoreGeminiModel(b) - scoreGeminiModel(a));
-
-      if (unique.length === 0) {
-        throw new Error('Không tìm thấy model Gemini nào hỗ trợ generateContent cho API Key này.');
-      }
-      return unique;
-    }
-
-    async function handleDetectModels() {
-      const keyInput = document.getElementById('settings-api-key');
-      const statusEl = document.getElementById('settings-model-status');
-      const apiKey = (keyInput ? keyInput.value.trim() : '') || aiConfig.apiKey;
-      const defaultHtml = '<span>🔍</span> Tự dò model khả dụng';
-
-      if (!apiKey) {
-        showToast('Hãy dán Gemini API Key vào ô phía trên trước khi dò model.', 'warning');
-        if (keyInput) keyInput.focus();
-        return;
-      }
-
-      setButtonLoading('btn-detect-models', true, 'Đang dò...', defaultHtml);
-      if (statusEl) statusEl.textContent = 'Đang kết nối Google AI để kiểm tra danh sách model...';
-
-      try {
-        const models = await discoverAvailableGeminiModels(apiKey);
-        const bestModel = models[0];
-        aiConfig.apiKey = apiKey;
-        aiConfig.availableModels = models;
-        aiConfig.model = bestModel;
-        saveAiSettings();
-
-        populateModelSelect(models, bestModel);
-        if (statusEl) {
-          statusEl.textContent = `✅ Tìm thấy ${models.length} model khả dụng, đã chọn: ${bestModel}`;
-        }
-        showToast(`Tìm thấy ${models.length} model! Đã chọn ${bestModel}.`, 'success');
-      } catch (err) {
-        if (statusEl) statusEl.textContent = `⚠️ ${err.message}`;
-        showToast(err.message || 'Không thể dò model.', 'warning');
-      } finally {
-        setButtonLoading('btn-detect-models', false, '', defaultHtml);
-      }
-    }
-
-    async function callGeminiStructured(promptText, isRetry = false) {
-      const hasProxy = Boolean(aiConfig.proxyUrl);
-      const hasKey = Boolean(aiConfig.apiKey);
-
-      if (!hasProxy && !hasKey) {
-        openSettingsModal();
-        throw new Error('Vui lòng nhập Gemini API Key hoặc Proxy URL trong Cài đặt AI (⚙️).');
-      }
-
-      const activeModel = (aiConfig.model || 'gemini-flash-latest').replace(/^models\//i, '');
-      const payload = {
-        contents: [{ role: 'user', parts: [{ text: promptText }] }],
-        generationConfig: {
-          temperature: 0.4,
-          responseMimeType: 'application/json'
-        }
-      };
-
-      const url = hasProxy
-        ? aiConfig.proxyUrl
-        : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`;
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-
-        // Auto-fallback on 404 (deprecated/unavailable model) when using direct API key
-        if (!hasProxy && res.status === 404 && !isRetry) {
-          try {
-            const discovered = await discoverAvailableGeminiModels(aiConfig.apiKey);
-            const fallbackModel = discovered.find(m => m !== activeModel) || discovered[0];
-            if (fallbackModel) {
-              aiConfig.availableModels = discovered;
-              aiConfig.model = fallbackModel;
-              saveAiSettings();
-              showToast(`🔄 Model "${activeModel}" không khả dụng (404). Đã tự chuyển sang "${fallbackModel}" và thử lại...`, 'info');
-              return await callGeminiStructured(promptText, true);
-            }
-          } catch (_) {
-            // Fall through to original error message if discovery fails
-          }
-        }
-
-        throw new Error(`Lỗi kết nối AI (${res.status}): ${errText.slice(0, 120) || 'Kiểm tra lại API Key / Model'}`);
-      }
-
-      const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const fenceRegex = new RegExp('^\\x60{3}(?:json)?\\s*|\\s*\\x60{3}$', 'gi');
-      const cleaned = rawText.trim().replace(fenceRegex, '');
-      return JSON.parse(cleaned);
-    }
-
-    function setButtonLoading(btnId, isLoading, loadingText, defaultHtml) {
-      const btn = document.getElementById(btnId);
-      if (!btn) return;
-      btn.disabled = isLoading;
-      btn.innerHTML = isLoading ? `<span class="animate-spin inline-block">⏳</span> ${loadingText}` : defaultHtml;
-    }
-
-    async function handleAiSmartParse() {
-      const inputEl = document.getElementById('task-title');
-      const text = inputEl.value.trim();
-      if (!text) {
-        showToast('Hãy nhập nội dung công việc để AI phân tích.', 'warning');
-        return;
-      }
-
-      const defaultHtml = '<span>✨</span> AI Phân tích & Chia giờ';
-      setButtonLoading('btn-ai-parse', true, 'AI đang chia giờ...', defaultHtml);
-
-      try {
-        const prompt = `Bạn là chuyên gia Timeboxing. Hãy phân tích đoạn mô tả công việc sau thành danh sách các hộp thời gian (JSON array).
-Mô tả người dùng: "${text}"
-Yêu cầu:
-- Trả về đúng JSON dạng: {"tasks": [{"title": string, "note": string, "duration": number, "priority": "high"|"medium"|"low", "boxType": "hard"|"soft"|"buffer"}]}
-- duration là bội số của 5 (từ 15 đến 120 phút).
-- note là gợi ý mục tiêu đầu ra ngắn gọn (<= 10 từ, tiếng Việt).
-- Nếu có ăn uống/nghỉ ngơi thì đặt boxType="buffer", priority="low".`;
-
-        const result = await callGeminiStructured(prompt);
-        const list = Array.isArray(result?.tasks) ? result.tasks : [];
-        if (list.length === 0) throw new Error('AI không trả về công việc nào.');
-
-        const day = getCurrentDay();
-        const created = list.map(t => ({
-          id: generateId(),
-          title: String(t.title || 'Công việc').trim(),
-          note: String(t.note || '').trim(),
-          duration: Math.max(5, Math.min(240, Math.round((Number(t.duration) || 30) / 5) * 5)),
-          priority: ['high', 'medium', 'low'].includes(t.priority) ? t.priority : 'medium',
-          boxType: ['hard', 'soft', 'buffer'].includes(t.boxType) ? t.boxType : 'hard',
-          isAutoBuffer: false,
-          completed: false
-        }));
-
-        day.tasks.push(...created);
-        inputEl.value = '';
-        recalculateTimes();
-        saveStore();
-        preloadTimerIfIdle();
-        renderAll();
-        showToast(`✨ AI đã tạo ${created.length} hộp thời gian!`, 'success');
-      } catch (err) {
-        showToast(err.message || 'Không thể gọi AI.', 'warning');
-      } finally {
-        setButtonLoading('btn-ai-parse', false, '', defaultHtml);
-      }
-    }
-
-    async function handleAiOptimizeSchedule() {
-      const day = getCurrentDay();
-      if (day.tasks.length < 2) {
-        showToast('Cần ít nhất 2 hộp thời gian để AI tối ưu lịch.', 'warning');
-        return;
-      }
-
-      const defaultHtml = '<span>✨</span> AI Tối ưu lịch';
-      setButtonLoading('btn-ai-optimize', true, 'Đang tối ưu...', defaultHtml);
-
-      try {
-        const simplified = day.tasks.map(t => ({
-          id: t.id, title: t.title, duration: t.duration, priority: t.priority, boxType: t.boxType
-        }));
-        const prompt = `Sắp xếp lại thứ tự các hộp thời gian sau theo nhịp sinh học năng lượng (Deep Work/ưu tiên cao buổi sáng, nghỉ trưa ở giữa, việc nhẹ/họp buổi chiều, thói quen/nghỉ buổi tối). Khung ngày: ${day.dayStart} - ${day.dayEnd}.
-Danh sách: ${JSON.stringify(simplified)}
-Trả về JSON đúng dạng: {"orderedIds": ["id1", "id2", ...], "reason": "Giải thích ngắn gọn 1-2 câu bằng tiếng Việt"}`;
-
-        const result = await callGeminiStructured(prompt);
-        const ids = Array.isArray(result?.orderedIds) ? result.orderedIds : [];
-        const map = new Map(day.tasks.map(t => [t.id, t]));
-        const reordered = [];
-
-        ids.forEach(id => {
-          if (map.has(id)) {
-            reordered.push({ ...map.get(id), actualStartMins: undefined, isEarlyStart: false });
-            map.delete(id);
-          }
-        });
-        map.forEach(t => reordered.push({ ...t, actualStartMins: undefined, isEarlyStart: false }));
-
-        const prevSnapshot = JSON.parse(JSON.stringify(day.tasks));
-        day.tasks = reordered;
-        recalculateTimes();
-        saveStore();
-        renderAll();
-
-        if (result?.reason) {
-          document.getElementById('ai-insight-text').textContent = result.reason;
-          document.getElementById('ai-insight-banner').classList.remove('hidden');
-        }
-
-        setUndo('✨ AI đã tối ưu thứ tự lịch trình!', () => {
-          day.tasks = prevSnapshot;
-          recalculateTimes();
-          saveStore();
-          renderAll();
-        });
-      } catch (err) {
-        showToast(err.message || 'Lỗi khi AI tối ưu lịch.', 'warning');
-      } finally {
-        setButtonLoading('btn-ai-optimize', false, '', defaultHtml);
-      }
-    }
-
-    async function handleAiBreakdown(taskId) {
-      const day = getCurrentDay();
-      const idx = day.tasks.findIndex(t => t.id === taskId);
-      if (idx === -1) return;
-      const task = day.tasks[idx];
-
-      if (task.duration < 20) {
-        showToast('Hộp này quá ngắn (dưới 20 phút) để chia nhỏ thêm.', 'warning');
-        return;
-      }
-
-      showToast(`✨ AI đang chia nhỏ "${task.title}"...`, 'info');
-      try {
-        const prompt = `Chia nhỏ công việc "${task.title}" (${task.duration} phút) thành 2 đến 4 bước nhỏ liên tiếp sao cho TỔNG duration bằng đúng ${task.duration} phút (mỗi bước là bội số của 5 phút).
-Trả về JSON: {"steps": [{"title": string, "note": string, "duration": number}]}`;
-
-        const result = await callGeminiStructured(prompt);
-        const steps = Array.isArray(result?.steps) ? result.steps : [];
-        if (steps.length < 2) throw new Error('AI không thể chia nhỏ công việc này.');
-
-        const prevSnapshot = JSON.parse(JSON.stringify(day.tasks));
-        const groupId = generateId();
-        const subTasks = steps.map((s, i) => ({
-          id: generateId(),
-          title: String(s.title || `${task.title} (${i + 1})`).trim(),
-          note: String(s.note || '').trim(),
-          duration: Math.max(5, Math.round((Number(s.duration) || 15) / 5) * 5),
-          priority: task.priority,
-          boxType: task.boxType,
-          isAutoBuffer: false,
-          completed: false,
-          splitGroupId: groupId,
-          splitParentTitle: task.title
-        }));
-
-        day.tasks.splice(idx, 1, ...subTasks);
-        recalculateTimes();
-        saveStore();
-        renderAll();
-
-        setUndo(`✨ Đã chia thành ${subTasks.length} bước nhỏ (có thể bấm 🔗 Gộp lại).`, () => {
-          day.tasks = prevSnapshot;
-          recalculateTimes();
-          saveStore();
-          renderAll();
-        });
-      } catch (err) {
-        showToast(err.message || 'Không thể chia nhỏ bằng AI.', 'warning');
-      }
-    }
-
-    async function handleAiDailyReview() {
-      const day = getCurrentDay();
-      if (day.tasks.length === 0) {
-        showToast('Chưa có dữ liệu lịch trình hôm nay để AI nhận xét.', 'warning');
-        return;
-      }
-
-      const defaultHtml = '<span>✨</span> AI Nhận xét ngày hôm nay';
-      setButtonLoading('btn-ai-coach', true, 'AI đang phân tích...', defaultHtml);
-
-      try {
-        const summary = day.tasks.map(t => ({
-          title: t.title, duration: t.duration, priority: t.priority, boxType: t.boxType, completed: t.completed
-        }));
-        const prompt = `Bạn là cố vấn quản lý thời gian. Dựa trên lịch ngày ${currentDateKey}: ${JSON.stringify(summary)}.
-Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottleneck": "1 câu điểm nghẽn/cần chú ý", "tip": "1 câu gợi ý cụ thể cho ngày mai"} bằng tiếng Việt thân thiện, ngắn gọn.`;
-
-        const res = await callGeminiStructured(prompt);
-        const box = document.getElementById('ai-coach-box');
-        box.innerHTML =
-          '<div><strong>✅ Điểm làm tốt:</strong> ' + escapeHtml(res.good || 'Bạn đã lên kế hoạch rõ ràng.') + '</div>' +
-          '<div><strong>⚠️ Điểm nghẽn:</strong> ' + escapeHtml(res.bottleneck || 'Cần chú ý duy trì nhịp hoàn thành các hộp ưu tiên cao.') + '</div>' +
-          '<div><strong>💡 Gợi ý ngày mai:</strong> ' + escapeHtml(res.tip || 'Bắt đầu ngày mới với 1 hộp Deep Work quan trọng nhất.') + '</div>';
-        box.classList.remove('hidden');
-      } catch (err) {
-        showToast(err.message || 'Không thể gọi AI nhận xét.', 'warning');
-      } finally {
-        setButtonLoading('btn-ai-coach', false, '', defaultHtml);
-      }
-    }
-
-    function dismissAiInsight() {
-      const banner = document.getElementById('ai-insight-banner');
-      if (banner) banner.classList.add('hidden');
-    }
-
-    // =========================================================================
-    // 11. RENDERING (TIMELINE & STATS)
+    // 10. RENDERING (TIMELINE & STATS)
     // =========================================================================
     function renderAll() {
       renderTimeline();
@@ -2733,11 +2668,11 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
         let quickMergeBtn = '';
         if (task.splitGroupId && splitCounts[task.splitGroupId] >= 2 && !shownMergeGroup.has(task.splitGroupId)) {
           shownMergeGroup.add(task.splitGroupId);
-          quickMergeBtn = '<button type="button" onclick="event.stopPropagation(); mergeSplitGroup(\'' + task.splitGroupId + '\')" title="Gộp các bước vừa tách về lại 1 hộp" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300 hover:bg-violet-200 dark:hover:bg-violet-800/60 transition">🔗 Gộp lại</button>';
+          quickMergeBtn = '<button type="button" onclick="event.stopPropagation(); mergeSplitGroup(\'' + task.splitGroupId + '\')" title="Gộp các phần vừa tách về lại 1 hộp" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300 hover:bg-violet-200 dark:hover:bg-violet-800/60 transition">🔗 Gộp lại</button>';
         }
 
-        const aiSplitBtn = !isBuffer && task.duration >= 20
-          ? '<button type="button" onclick="handleAiBreakdown(\'' + task.id + '\')" title="AI chia nhỏ hộp này" class="p-1.5 rounded-lg text-violet-500 hover:text-violet-700 dark:hover:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-950/50 transition text-xs">✨</button>'
+        const splitBtn = !isBuffer && task.duration >= 20
+          ? '<button type="button" onclick="splitTaskInHalf(\'' + task.id + '\')" title="Chia đôi hộp này" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-xs">✂️</button>'
           : '';
 
         const el = document.createElement('div');
@@ -2785,7 +2720,7 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
             '</div>' +
           '</div>' +
           '<div class="flex items-center gap-0.5 sm:gap-1 flex-shrink-0">' +
-            aiSplitBtn +
+            splitBtn +
             '<button type="button" onclick="moveTask(\'' + task.id + '\', -1)" ' + upDisabled + ' title="Di chuyển lên" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 transition">↑</button>' +
             '<button type="button" onclick="moveTask(\'' + task.id + '\', 1)" ' + downDisabled + ' title="Di chuyển xuống" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 transition">↓</button>' +
             '<button type="button" onclick="openEditModal(\'' + task.id + '\')" title="Chỉnh sửa" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">✎</button>' +
@@ -2824,7 +2759,7 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
     }
 
     // =========================================================================
-    // 12. DRIFT-FREE FOCUS TIMER & REAL-TIME ANCHORING
+    // 11. DRIFT-FREE FOCUS TIMER & REAL-TIME ANCHORING
     // =========================================================================
     function findBestTaskToPreload() {
       const day = getCurrentDay();
@@ -3077,7 +3012,7 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
     }
 
     // =========================================================================
-    // 13. WEB AUDIO API: CHIMES & AMBIENT FOCUS MUSIC (LOFI, RAIN, WHITE NOISE)
+    // 12. WEB AUDIO API: CHIMES & AMBIENT FOCUS MUSIC (LOFI, RAIN, WHITE NOISE)
     // =========================================================================
     function getAudioContext() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -3412,7 +3347,7 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
     }
 
     // =========================================================================
-    // 14. EXPORT, BACKUP, RESTORE & RESET
+    // 13. EXPORT, BACKUP, RESTORE & RESET
     // =========================================================================
     function buildScheduleText() {
       const day = getCurrentDay();
@@ -3470,7 +3405,8 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
     }
 
     function exportBackupJson() {
-      // Security: aiConfig (API Key / Proxy) is intentionally excluded from JSON backup
+      store.lastExternalExportAt = Date.now();
+      saveStore();
       const backup = {
         exportedAt: new Date().toISOString(),
         version: 2,
@@ -3478,7 +3414,7 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
       };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
       downloadBlob(blob, `timebox-backup-${getTodayKey()}.json`);
-      showToast('Đã xuất file sao lưu dữ liệu (.json, không kèm API Key)!', 'success');
+      showToast('Đã xuất file sao lưu dữ liệu (.json)!', 'success');
     }
 
     function downloadBlob(blob, filename) {
@@ -3500,12 +3436,15 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const parsed = JSON.parse(reader.result);
           const imported = parsed.data || parsed;
           if (!imported.days || typeof imported.days !== 'object') {
             throw new Error('Định dạng file sao lưu không hợp lệ.');
+          }
+          if (store.autoBackupEnabled) {
+            await saveSnapshotToDB('Trước khi nhập file', true);
           }
           store = { ...store, ...imported };
           saveStore();
@@ -3515,6 +3454,7 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
           renderCustomTemplates();
           preloadTimerIfIdle();
           renderAll();
+          closeBackupModal();
           showToast('Đã khôi phục toàn bộ dữ liệu thành công!', 'success');
         } catch (err) {
           showToast(err.message || 'File JSON không hợp lệ.', 'warning');
@@ -3529,9 +3469,12 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
       showConfirm(
         'Xóa lịch ngày hiện tại',
         `Bạn có chắc muốn xóa toàn bộ hộp thời gian của ngày ${currentDateKey} không?`,
-        () => {
+        async () => {
           const day = getCurrentDay();
           const prev = JSON.parse(JSON.stringify(day.tasks));
+          if (prev.length > 0 && store.autoBackupEnabled) {
+            await saveSnapshotToDB('Trước khi xóa ngày', true);
+          }
           day.tasks = [];
           if (timerState.dateKey === currentDateKey) clearTimer();
           saveStore();
@@ -3547,7 +3490,7 @@ Hãy trả về JSON đúng dạng: {"good": "1 câu điểm làm tốt", "bottl
     }
 
     // =========================================================================
-    // 15. TOAST, UNDO & CONFIRM MODAL
+    // 14. TOAST, UNDO & CONFIRM MODAL
     // =========================================================================
     function setUndo(message, undoFn) {
       lastUndoAction = undoFn;
